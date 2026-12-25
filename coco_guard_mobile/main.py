@@ -5,12 +5,11 @@ Adheres strictly to Soft UI Evolution + Neumorphism Blend, #D2C68E warm sand can
 Instrument Serif typography, 100% monochrome UI surfaces, and Gemini 3.5 Flash-Lite.
 """
 
+import io
 import os
-import sys
 import json
-import threading
-from typing import Optional, Dict, Any
-from PIL import Image
+from typing import Dict, Any
+from PIL import Image, ImageOps
 import flet as ft
 
 # --- DESIGN TOKENS (SOFT UI / NEUMORPHISM BLEND) ---
@@ -239,9 +238,53 @@ DISEASE_TARGETS = {
     "UNKNOWN": {"emoji": "❓", "label": "UNKNOWN", "target_name": "Unknown / Full Pathology Examination", "pathogen": "Broad scan"},
 }
 
+def saved_key_path() -> str:
+    """App-private file that holds the key the user enters on this device."""
+    folder = os.environ.get("FLET_APP_STORAGE_DATA") or os.path.join(os.path.expanduser("~"), ".coco_guard")
+    return os.path.join(folder, "gemini_key.txt")
+
+
+def read_saved_key() -> str:
+    try:
+        with open(saved_key_path(), "r", encoding="utf-8") as f:
+            return f.read().strip()
+    except OSError:
+        return ""
+
+
+def write_saved_key(key: str) -> None:
+    path = saved_key_path()
+    if key:
+        os.makedirs(os.path.dirname(path), exist_ok=True)
+        with open(path, "w", encoding="utf-8") as f:
+            f.write(key)
+    elif os.path.exists(path):
+        os.remove(path)
+
+
+def prepare_photo(data: bytes) -> bytes:
+    """Turns a picked photo upright and shrinks it for the preview and the AI check."""
+    with Image.open(io.BytesIO(data)) as img:
+        upright = ImageOps.exif_transpose(img).convert("RGB")
+    upright.thumbnail((1024, 1024), Image.Resampling.LANCZOS)
+    out = io.BytesIO()
+    upright.save(out, "JPEG", quality=90)
+    return out.getvalue()
+
+
+def reference_result(disease_id: str, note_en: str, note_ta: str) -> Dict[str, Any]:
+    """Stored guide entry, labelled so nobody mistakes it for a diagnosis of their photo."""
+    entry = FALLBACK_DISEASE_DB.get(disease_id, FALLBACK_DISEASE_DB["UNKNOWN"])
+    return {
+        "is_reference": True,
+        "en": {**entry["en"], "possibility_score": note_en},
+        "ta": {**entry["ta"], "possibility_score": note_ta},
+    }
+
+
 def get_gemini_api_key() -> str:
     """Retrieves the Gemini API key from environment or local .env file securely."""
-    key = os.environ.get("GEMINI_API_KEY", "").strip()
+    key = os.environ.get("GEMINI_API_KEY", "").strip() or read_saved_key()
     if not key:
         base_dir = os.path.dirname(os.path.abspath(__file__))
         candidate_dirs = [base_dir, os.path.dirname(base_dir)]
@@ -264,23 +307,25 @@ def get_gemini_api_key() -> str:
 def main(page: ft.Page):
     page.title = "Coco-Guard"
     page.bgcolor = COLOR_BG
-    page.padding = ft.padding.all(16)
+    page.padding = ft.Padding.all(16)
     page.scroll = ft.ScrollMode.ADAPTIVE
-    page.window.width = 440
-    page.window.height = 880
-    page.window.min_width = 380
-    page.window.min_height = 700
+    page.horizontal_alignment = ft.CrossAxisAlignment.STRETCH
+    if not page.web and page.platform in (ft.PagePlatform.WINDOWS, ft.PagePlatform.MACOS, ft.PagePlatform.LINUX):
+        page.window.width = 440
+        page.window.height = 880
+        page.window.min_width = 380
+        page.window.min_height = 700
 
     # Fonts
     page.fonts = {
-        "Instrument Serif": "assets/InstrumentSerif-Regular.ttf",
-        "Instrument Serif Italic": "assets/InstrumentSerif-Italic.ttf"
+        "Instrument Serif": "InstrumentSerif-Regular.ttf",
+        "Instrument Serif Italic": "InstrumentSerif-Italic.ttf"
     }
 
     # State variables
     state = {
         "active_disease_id": None,
-        "selected_image_path": None,
+        "photo_bytes": None,
         "current_lang": "en",
         "current_bilingual_result": None,
         "is_analyzing": False
@@ -311,24 +356,23 @@ def main(page: ft.Page):
             spacing=1,
             alignment=ft.MainAxisAlignment.START
         ),
-        margin=ft.margin.only(bottom=10)
+        margin=ft.Margin.only(bottom=10)
     )
 
     # 2. Camera Well & Shutter
     preview_img = ft.Image(
-        src="assets/sample_leaf.png",
+        src="sample_leaf.png",
         width=200,
-        height=140,
+        height=115,
         fit=ft.BoxFit.CONTAIN,
         visible=True
     )
 
     preview_placeholder = ft.Text(
-        "[ ALIGN PALM OR TAP SHUTTER ]\nஇலையை கேமராவில் பொருத்தவும்",
+        "Sample leaf. Choose your own photo below.\nமாதிரி இலை. உங்கள் படத்தைத் தேர்வு செய்யவும்.",
         size=12,
         color=COLOR_TEXT_MUTED,
-        text_align=ft.TextAlign.CENTER,
-        visible=False
+        text_align=ft.TextAlign.CENTER
     )
 
     camera_well = ft.Container(
@@ -338,28 +382,44 @@ def main(page: ft.Page):
             horizontal_alignment=ft.CrossAxisAlignment.CENTER
         ),
         bgcolor=COLOR_WELL_INSET,
-        border=ft.border.all(1, COLOR_WELL_BORDER),
+        border=ft.Border.all(1, COLOR_WELL_BORDER),
         border_radius=12,
         height=170,
-        alignment=ft.alignment.center,
-        margin=ft.margin.only(bottom=10)
+        alignment=ft.Alignment.CENTER,
+        margin=ft.Margin.only(bottom=10)
     )
 
-    def on_file_picked(e: ft.FilePickerResultEvent):
-        if e.files and len(e.files) > 0:
-            picked_path = e.files[0].path
-            state["selected_image_path"] = picked_path
-            preview_img.src = picked_path
-            preview_img.visible = True
-            preview_placeholder.visible = False
-            page.update()
+    file_picker = ft.FilePicker()
 
-    file_picker = ft.FilePicker(on_result=on_file_picked)
-    page.overlay.append(file_picker)
+    async def choose_photo(_):
+        files = await file_picker.pick_files(
+            allow_multiple=False,
+            file_type=ft.FilePickerFileType.IMAGE,
+            with_data=True
+        )
+        if not files:
+            return
+        try:
+            data = files[0].bytes
+            if not data:
+                with open(files[0].path, "rb") as f:
+                    data = f.read()
+            photo = prepare_photo(data)
+        except Exception:
+            page.show_dialog(ft.SnackBar(ft.Text(
+                "This photo could not be opened. Please choose a JPG or PNG.\n"
+                "இந்தப் படத்தைத் திறக்க முடியவில்லை. JPG அல்லது PNG படத்தைத் தேர்வு செய்யவும்."
+            )))
+            return
+        state["photo_bytes"] = photo
+        preview_img.src = photo
+        preview_img.height = 150
+        preview_placeholder.visible = False
+        page.update()
 
     shutter_btn = ft.Container(
         content=ft.Text(
-            "📸  CAPTURE / SELECT PALM PHOTO",
+            "📸  SELECT PALM PHOTO",
             font_family="Instrument Serif",
             size=14,
             weight=ft.FontWeight.BOLD,
@@ -367,24 +427,60 @@ def main(page: ft.Page):
             text_align=ft.TextAlign.CENTER
         ),
         bgcolor=COLOR_BTN_CONVEX,
-        border=ft.border.all(1, COLOR_RIM_SPECULAR),
+        border=ft.Border.all(1, COLOR_RIM_SPECULAR),
         border_radius=25,
         height=46,
-        alignment=ft.alignment.center,
-        on_click=lambda _: file_picker.pick_files(
-            allow_multiple=False,
-            allowed_extensions=["png", "jpg", "jpeg", "webp"]
-        )
+        alignment=ft.Alignment.CENTER,
+        on_click=choose_photo
     )
 
     shutter_card = ft.Container(
         content=ft.Column([camera_well, shutter_btn], spacing=6),
         bgcolor=COLOR_NEU_CARD_BG,
-        border=ft.border.all(1, COLOR_NEU_CARD_BORDER),
+        border=ft.Border.all(1, COLOR_NEU_CARD_BORDER),
         border_radius=18,
         padding=12,
-        margin=ft.margin.only(bottom=14)
+        margin=ft.Margin.only(bottom=14)
     )
+
+    # AI key: each person uses their own, saved only on this device
+    key_field = ft.TextField(label="Gemini API key", password=True, can_reveal_password=True)
+
+    def refresh_key_button():
+        key_btn.content = "🔑 AI photo check: ON" if get_gemini_api_key() else "🔑 Turn on AI photo check"
+
+    def save_key(_):
+        write_saved_key((key_field.value or "").strip())
+        key_field.value = ""
+        page.pop_dialog()
+        refresh_key_button()
+        page.update()
+
+    key_dialog = ft.AlertDialog(
+        title=ft.Text("AI photo check"),
+        content=ft.Column(
+            [
+                ft.Text(
+                    "Paste your own free Gemini key from aistudio.google.com. It stays on this device. "
+                    "Your photo is sent to Google for the check. Save an empty box to remove the key.",
+                    size=13
+                ),
+                key_field
+            ],
+            tight=True
+        ),
+        actions=[
+            ft.TextButton("Cancel", on_click=lambda _: page.pop_dialog()),
+            ft.TextButton("Save", on_click=save_key)
+        ]
+    )
+    key_btn = ft.TextButton(
+        "",
+        style=ft.ButtonStyle(color=COLOR_TEXT_MUTED),
+        on_click=lambda _: page.show_dialog(key_dialog)
+    )
+    refresh_key_button()
+    shutter_card.content.controls.append(ft.Row([key_btn], alignment=ft.MainAxisAlignment.CENTER))
 
     # 3. Presets Grid
     presets_title = ft.Text(
@@ -404,10 +500,10 @@ def main(page: ft.Page):
         state["active_disease_id"] = disease_id
         for k, btn in preset_buttons_dict.items():
             if k == disease_id:
-                btn.border = ft.border.all(2, COLOR_RIM_ACTIVE)
+                btn.border = ft.Border.all(2, COLOR_RIM_ACTIVE)
                 btn.bgcolor = COLOR_BTN_DEBOSSED
             else:
-                btn.border = ft.border.all(1, COLOR_RIM_SPECULAR)
+                btn.border = ft.Border.all(1, COLOR_RIM_SPECULAR)
                 btn.bgcolor = COLOR_BTN_CONVEX
         page.update()
 
@@ -430,11 +526,11 @@ def main(page: ft.Page):
                 text_align=ft.TextAlign.CENTER
             ),
             bgcolor=COLOR_BTN_CONVEX,
-            border=ft.border.all(1, COLOR_RIM_SPECULAR),
+            border=ft.Border.all(1, COLOR_RIM_SPECULAR),
             border_radius=10,
             height=40,
             expand=True,
-            alignment=ft.alignment.center,
+            alignment=ft.Alignment.CENTER,
             on_click=lambda _, k=key: on_preset_click(k)
         )
         preset_buttons_dict[key] = btn_box
@@ -452,10 +548,10 @@ def main(page: ft.Page):
             spacing=8
         ),
         bgcolor=COLOR_NEU_CARD_BG,
-        border=ft.border.all(1, COLOR_NEU_CARD_BORDER),
+        border=ft.Border.all(1, COLOR_NEU_CARD_BORDER),
         border_radius=16,
         padding=12,
-        margin=ft.margin.only(bottom=14)
+        margin=ft.Margin.only(bottom=14)
     )
 
     # 4. Diagnostic Output Card
@@ -470,9 +566,9 @@ def main(page: ft.Page):
     status_badge = ft.Container(
         content=status_badge_text,
         bgcolor="#1C212B",
-        border=ft.border.all(1, COLOR_RIM_SPECULAR),
+        border=ft.Border.all(1, COLOR_RIM_SPECULAR),
         border_radius=14,
-        padding=ft.padding.symmetric(horizontal=12, vertical=4)
+        padding=ft.Padding.symmetric(horizontal=12, vertical=4)
     )
 
     def toggle_language(_):
@@ -480,16 +576,16 @@ def main(page: ft.Page):
             return
         if state["current_lang"] == "en":
             state["current_lang"] = "ta"
-            lang_toggle_btn.text = "🌐 Read in English"
+            lang_toggle_btn.content = "🌐 Read in English"
             render_output_view("ta")
         else:
             state["current_lang"] = "en"
-            lang_toggle_btn.text = "🌐 தமிழில் பார்க்க"
+            lang_toggle_btn.content = "🌐 தமிழில் பார்க்க"
             render_output_view("en")
         page.update()
 
-    lang_toggle_btn = ft.ElevatedButton(
-        text="🌐 தமிழில் பார்க்க",
+    lang_toggle_btn = ft.Button(
+        content="🌐 தமிழில் பார்க்க",
         bgcolor="#1E232B",
         color=COLOR_TEXT_WHITE,
         style=ft.ButtonStyle(
@@ -530,10 +626,10 @@ def main(page: ft.Page):
     symptoms_well = ft.Container(
         content=ft.Column([symptoms_header, symptoms_body], spacing=4),
         bgcolor=COLOR_WELL_INSET,
-        border=ft.border.all(1, COLOR_WELL_BORDER),
+        border=ft.Border.all(1, COLOR_WELL_BORDER),
         border_radius=12,
         padding=12,
-        margin=ft.margin.only(bottom=8)
+        margin=ft.Margin.only(bottom=8)
     )
 
     # Treatment well
@@ -553,10 +649,10 @@ def main(page: ft.Page):
     treatment_well = ft.Container(
         content=ft.Column([treatment_header, treatment_body], spacing=4),
         bgcolor=COLOR_WELL_INSET,
-        border=ft.border.all(1, COLOR_WELL_BORDER),
+        border=ft.Border.all(1, COLOR_WELL_BORDER),
         border_radius=12,
         padding=12,
-        margin=ft.margin.only(bottom=8)
+        margin=ft.Margin.only(bottom=8)
     )
 
     # Fun Fact well
@@ -570,9 +666,9 @@ def main(page: ft.Page):
     fun_fact_badge = ft.Container(
         content=ft.Text("⚡ GEMINI 3.5 FLASH-LITE", size=9, weight=ft.FontWeight.BOLD, color="#4ADE80"),
         bgcolor="#141E18",
-        border=ft.border.all(1, "#203828"),
+        border=ft.Border.all(1, "#203828"),
         border_radius=10,
-        padding=ft.padding.symmetric(horizontal=8, vertical=2)
+        padding=ft.Padding.symmetric(horizontal=8, vertical=2)
     )
     fun_fact_body = ft.Text(
         "",
@@ -590,7 +686,7 @@ def main(page: ft.Page):
             spacing=4
         ),
         bgcolor=COLOR_WELL_INSET,
-        border=ft.border.all(1, COLOR_WELL_BORDER),
+        border=ft.Border.all(1, COLOR_WELL_BORDER),
         border_radius=12,
         padding=12
     )
@@ -608,10 +704,10 @@ def main(page: ft.Page):
             spacing=8
         ),
         bgcolor=COLOR_NEU_CARD_BG,
-        border=ft.border.all(1, COLOR_NEU_CARD_BORDER),
+        border=ft.Border.all(1, COLOR_NEU_CARD_BORDER),
         border_radius=18,
         padding=14,
-        margin=ft.margin.only(bottom=20),
+        margin=ft.Margin.only(bottom=20),
         visible=False
     )
 
@@ -635,6 +731,10 @@ def main(page: ft.Page):
             fun_fact_header.value = "💡 BOTANICAL FUN FACT"
             fun_fact_badge.content.value = "⚡ GEMINI 3.5 FLASH-LITE"
 
+        if data.get("is_reference"):
+            status_badge_text.value = "📖 கையேடு தகவல்" if lang == "ta" else "📖 REFERENCE GUIDE"
+            fun_fact_badge.content.value = "📖 ஆஃப்லைன்" if lang == "ta" else "📖 OFFLINE GUIDE"
+
         condition_heading.value = content.get("condition_title", "")
         possibility = content.get("possibility_score", "")
         prefix = "📊 சாத்தியக்கூறு / நிலை:" if lang == "ta" else "📊 Possibility / Status:"
@@ -656,20 +756,16 @@ def main(page: ft.Page):
         state["is_analyzing"] = True
         page.update()
 
-        thread = threading.Thread(
-            target=botanical_doctor_worker,
-            args=(disease_id,),
-            daemon=True
-        )
-        thread.start()
+        page.run_thread(botanical_doctor_worker, disease_id)
 
     def botanical_doctor_worker(disease_id: str):
         api_key = get_gemini_api_key()
-        file_path = state["selected_image_path"] or os.path.join(os.path.dirname(__file__), "assets", "sample_leaf.png")
-
-        if not api_key or not os.path.exists(file_path):
-            fallback = FALLBACK_DISEASE_DB.get(disease_id, FALLBACK_DISEASE_DB["UNKNOWN"])
-            state["current_bilingual_result"] = fallback
+        if not api_key:
+            state["current_bilingual_result"] = reference_result(
+                disease_id,
+                "Guide entry only. Your photo was not checked.",
+                "கையேடு தகவல் மட்டும். உங்கள் படம் பரிசோதிக்கப்படவில்லை."
+            )
             state["is_analyzing"] = False
             render_output_view(state["current_lang"])
             page.update()
@@ -677,9 +773,13 @@ def main(page: ft.Page):
 
         try:
             from google import genai
-            client = genai.Client(api_key=api_key)
-            pil_image = Image.open(file_path).convert("RGB")
-            pil_image.thumbnail((1024, 1024), Image.Resampling.LANCZOS)
+            from google.genai import types
+            client = genai.Client(api_key=api_key, http_options=types.HttpOptions(timeout=60000))
+            photo = state["photo_bytes"]
+            if not photo:
+                with open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "assets", "sample_leaf.png"), "rb") as f:
+                    photo = prepare_photo(f.read())
+            pil_image = Image.open(io.BytesIO(photo))
 
             target = DISEASE_TARGETS[disease_id]
 
@@ -731,9 +831,16 @@ def main(page: ft.Page):
             if s_idx != -1 and e_idx != -1:
                 clean = clean[s_idx:e_idx+1]
             bilingual_dict = json.loads(clean)
+            if not (isinstance(bilingual_dict.get("en"), dict) and isinstance(bilingual_dict.get("ta"), dict)):
+                raise ValueError("Incomplete AI answer")
             state["current_bilingual_result"] = bilingual_dict
-        except Exception:
-            state["current_bilingual_result"] = FALLBACK_DISEASE_DB.get(disease_id, FALLBACK_DISEASE_DB["UNKNOWN"])
+        except Exception as err:
+            print(f"AI check failed: {type(err).__name__}")
+            state["current_bilingual_result"] = reference_result(
+                disease_id,
+                "Guide entry only. The AI check failed: check the internet and your key.",
+                "கையேடு தகவல் மட்டும். AI பரிசோதனை தோல்வி: இணையம் மற்றும் Key-ஐ சரிபார்க்கவும்."
+            )
 
         state["is_analyzing"] = False
         render_output_view(state["current_lang"])
@@ -741,13 +848,14 @@ def main(page: ft.Page):
 
     # Assemble page controls
     page.add(
-        header_block,
-        shutter_card,
-        presets_title,
-        presets_grid_card,
-        output_card
+        ft.SafeArea(
+            content=ft.Column(
+                [header_block, shutter_card, presets_title, presets_grid_card, output_card],
+                horizontal_alignment=ft.CrossAxisAlignment.STRETCH
+            )
+        )
     )
 
 
 if __name__ == "__main__":
-    ft.app(target=main, assets_dir="assets")
+    ft.run(main, assets_dir="assets")
