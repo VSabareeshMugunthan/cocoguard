@@ -1,0 +1,65 @@
+# 🌴 CocoGuard
+
+*for the farmers, by the farmers.*
+
+CocoGuard helps coconut farmers recognise common palm diseases from a photo and read what to do next, in **English or Tamil**. It runs on Windows and Android.
+
+It began as a university Community Connect project, shaped by farm visits in the Palar River basin (Vellore and Tirupathur, Tamil Nadu) in June 2026. A recurring problem there was damage from salty or polluted groundwater being mistaken for a fungus and treated with the wrong spray.
+
+| English | தமிழ் |
+| --- | --- |
+| ![CocoGuard on Windows showing Bud Rot in English](docs/screenshots/windows-bud-rot-english.png) | ![CocoGuard on Windows showing Gray Leaf Spot in Tamil](docs/screenshots/windows-gray-leaf-spot-tamil.png) |
+
+## Get the Android app
+
+1. Open [Releases](https://github.com/VSabareeshMugunthan/cocoguard/releases) on your phone and download the `.apk` file.
+2. Open it. Android asks once for permission to install apps from your browser.
+3. The offline guide works straight away. For AI photo checks, tap **Turn on AI photo check** and paste your own [Gemini API key](https://aistudio.google.com/apikey).
+
+## What it covers
+
+| Button | Looks for |
+| --- | --- |
+| 🥀 Bud Rot | *Phytophthora palmivora* |
+| 🍂 Leaf Rot | *Colletotrichum gloeosporioides* |
+| 🩸 Stem Bleeding | *Ceratocystis paradoxa* |
+| ⚪ Gray Leaf Spot | *Pestalotiopsis palmarum* |
+| 🌴 Healthy | A palm with no visible disease |
+| ❓ Unknown | Anything that does not fit the others |
+
+## Two ways it answers
+
+- **With a Gemini key:** the photo is sent to Google's Gemini model, which describes the likely condition, symptoms and treatment in both languages at once.
+- **Without a key or internet:** the app shows its built-in guide entry for the button you pressed. It does **not** examine the photo, and it says so on screen.
+
+> CocoGuard gives guidance, not a laboratory diagnosis. Check with your local agricultural officer or Krishi Vigyan Kendra (KVK) before you apply chemicals.
+
+## Run it from the code
+
+You need Python 3.10 or newer.
+
+```bash
+git clone https://github.com/VSabareeshMugunthan/cocoguard.git
+cd cocoguard
+pip install -r requirements.txt
+```
+
+**Windows app:** `python run.py`
+
+**Phone app, in a window on your computer:** `cd coco_guard_mobile`, then `python main.py`
+
+For AI checks, copy `.env.example` to `.env` and put your key in it. Git ignores `.env`, so your key stays on your computer.
+
+**Build the Android app:** `cd coco_guard_mobile`, then `flet build apk`. The first build downloads the Android tools.
+
+## What is where
+
+| Path | Contents |
+| --- | --- |
+| `coco_guard/` | Windows app (CustomTkinter) |
+| `coco_guard_mobile/` | Phone app (Flet) |
+| `run.py` | Starts the Windows app |
+
+## Licence
+
+The code is under the [Apache License 2.0](LICENSE). The Instrument Serif fonts are under the [SIL Open Font License 1.1](coco_guard/OFL.txt).
