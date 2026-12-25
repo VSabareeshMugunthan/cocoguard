@@ -1,0 +1,24 @@
+# Environment & Secret files
+.env
+coco_guard/.env
+coco_guard_mobile/.env
+*.env
+local.properties
+
+# Python
+.venv/
+__pycache__/
+*.py[cod]
+*$py.class
+
+# OS & IDE metadata
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/
+
+# Build outputs
+build/
+dist/
+*.apk
+*.aab

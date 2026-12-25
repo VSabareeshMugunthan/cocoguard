@@ -1,0 +1,19 @@
+[project]
+name = "coco-guard"
+version = "1.0.0"
+description = "Mobile-First Coconut Palm Foliar Pathology Diagnostics"
+authors = [{ name = "Coco-Guard Team" }]
+dependencies = [
+    "flet>=1.1.0",
+    "google-genai>=2.0.0",
+    "pillow>=10.0.0",
+]
+
+[tool.flet]
+org = "com.cocoguard"
+product = "Coco-Guard"
+company = "Coco-Guard"
+copyright = "2026 Coco-Guard"
+
+[tool.flet.android]
+permissions = ["camera", "photo_library"]
