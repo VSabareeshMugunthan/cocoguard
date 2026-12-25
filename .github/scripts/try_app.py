@@ -96,6 +96,8 @@ print("package", package)
 adb("push", photo, "/sdcard/Download/palm_test.png")
 adb("shell", "am", "broadcast", "-a", "android.intent.action.MEDIA_SCANNER_SCAN_FILE",
     "-d", "file:///sdcard/Download/palm_test.png", check=False)
+# Warnings about other apps must not cover this one. Its own faults are read from the log.
+adb("shell", "settings", "put", "global", "hide_error_dialogs", "1")
 adb("logcat", "-c")
 
 try:
@@ -159,6 +161,8 @@ finally:
     for line in log.decode("utf8", "replace").splitlines():
         if "flet.python" in line or "FATAL" in line:
             print("  log:", line)
+        if f"ANR in {package}" in line or f"Process: {package}" in line:
+            problems.append("the app froze or crashed: " + line)
 
 if problems:
     raise SystemExit(f"{len(problems)} steps failed: {problems}")
