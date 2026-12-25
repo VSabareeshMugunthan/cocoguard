@@ -12,7 +12,7 @@ It began as a university Community Connect project, shaped by farm visits in the
 
 ## Get the Android app
 
-1. Open [Releases](https://github.com/VSabareeshMugunthan/cocoguard/releases) on your phone and download the `.apk` file.
+1. Open [Releases](https://github.com/VSabareeshMugunthan/cocoguard/releases) on your phone and download `CocoGuard.apk`. You need Android 7 or newer. If an older phone refuses to install it, try `CocoGuard-older-phones.apk`, which has not been tested on a phone yet.
 2. Open it. Android asks once for permission to install apps from your browser.
 3. The offline guide works straight away. For AI photo checks, tap **Turn on AI photo check** and paste your own [Gemini API key](https://aistudio.google.com/apikey).
 
@@ -50,7 +50,7 @@ pip install -r requirements.txt
 
 For AI checks, copy `.env.example` to `.env` and put your key in it. Git ignores `.env`, so your key stays on your computer.
 
-**Build the Android app:** `cd coco_guard_mobile`, then `flet build apk`. The first build downloads the Android tools.
+**Build the Android app:** `cd coco_guard_mobile`, then `flet build apk --split-per-abi`. The first build downloads the Android tools. GitHub also builds the app and tries it on virtual phones after each change to the phone app (`.github/workflows/android.yml`).
 
 ## What is where
 

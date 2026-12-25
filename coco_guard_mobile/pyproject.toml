@@ -14,3 +14,8 @@ org = "com.cocoguard"
 product = "Coco-Guard"
 company = "Coco-Guard"
 copyright = "2026 Coco-Guard"
+icon_background = "#D2C68E"
+
+[tool.flet.android]
+# Compresses the app's parts inside the APK, which halves the download.
+legacy_packaging = true

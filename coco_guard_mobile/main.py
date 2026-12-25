@@ -701,7 +701,8 @@ def main(page: ft.Page):
                 treatment_well,
                 fun_fact_well
             ],
-            spacing=8
+            spacing=8,
+            horizontal_alignment=ft.CrossAxisAlignment.STRETCH
         ),
         bgcolor=COLOR_NEU_CARD_BG,
         border=ft.Border.all(1, COLOR_NEU_CARD_BORDER),
