@@ -73,7 +73,7 @@ FALLBACK_DISEASE_DB: Dict[str, Dict[str, Any]] = {
     "BUD": {
         "en": {
             "condition_title": "Bud Rot (Phytophthora palmivora)",
-            "possibility_score": "High Probability",
+            "possibility_score": "Guide entry",
             "symptoms_analysis": (
                 "• 🥀 Central spear leaf yellows, rots, and droops.\n"
                 "• ⚠️ Heart tissue decays with foul necrotic odor.\n"
@@ -89,7 +89,7 @@ FALLBACK_DISEASE_DB: Dict[str, Dict[str, Any]] = {
         },
         "ta": {
             "condition_title": "மொட்டு அழுகல் (Phytophthora palmivora)",
-            "possibility_score": "அதிக சாத்தியக்கூறு",
+            "possibility_score": "கையேடு தகவல்",
             "symptoms_analysis": (
                 "• 🥀 நடுக்குருத்து இலை மஞ்சள் நிறமாகி அழுகி தொங்கும்.\n"
                 "• ⚠️ மகுடப்பகுதி அழுகி கடுமையான துர்நாற்றம் வீசும்.\n"
@@ -107,71 +107,71 @@ FALLBACK_DISEASE_DB: Dict[str, Dict[str, Any]] = {
     "LEAF": {
         "en": {
             "condition_title": "Leaf Rot (Colletotrichum gloeosporioides)",
-            "possibility_score": "High Probability",
+            "possibility_score": "Guide entry",
             "symptoms_analysis": (
                 "• 🍂 Blackened, water-soaked distal lesions on leaflets.\n"
                 "• 💨 Leaf ends rot, turn brittle, and shred in high winds."
             ),
             "cure_and_medication": (
-                "1. ✂️ Prune & destroy rotten distal leaflets.\n"
-                "2. 🛡️ Spray crown with Hexaconazole (0.1%) or Mancozeb.\n"
+                "1. ✂️ Cut away rotten parts of the spear leaf and the two leaves next to it.\n"
+                "2. 🛡️ Pour Hexaconazole 2 ml or Mancozeb 3 g in 300 ml water at the spindle leaf base (per palm).\n"
                 "3. 💧 Clear plantation basin to prevent standing water."
             ),
             "fun_fact": "Leaf Rot fungi exploit rainy monsoon periods and water-stressed palms.",
-            "suggested_next_step": "Prune infected leaflets and spray Hexaconazole."
+            "suggested_next_step": "Remove rotten parts, then treat the spindle leaf base."
         },
         "ta": {
             "condition_title": "இலை அழுகல் (Colletotrichum gloeosporioides)",
-            "possibility_score": "அதிக சாத்தியக்கூறு",
+            "possibility_score": "கையேடு தகவல்",
             "symptoms_analysis": (
                 "• 🍂 இலை நுனிகளில் கருமை கலந்த நீர் கசிவு போன்ற புள்ளிகள்.\n"
                 "• 💨 இலைகள் அழுகி காற்றில் கிழிந்து உடையும்."
             ),
             "cure_and_medication": (
-                "1. ✂️ அழுகிய இலை நுனிகளை வெட்டி பாதுகாப்பாக எரிக்கவும்.\n"
-                "2. 🛡️ மரத்தின் மகுடத்திற்கு ஹெக்சகோனசோல் (0.1%) தெளிக்கவும்.\n"
+                "1. ✂️ குருத்து இலை மற்றும் அருகிலுள்ள இரண்டு இலைகளின் அழுகிய பகுதிகளை வெட்டி அகற்றவும்.\n"
+                "2. 🛡️ ஹெக்சகோனசோல் 2 மி.லி அல்லது மேன்கோசெப் 3 கிராம், 300 மி.லி தண்ணீரில் கலந்து குருத்து இலையின் அடியில் ஊற்றவும் (ஒரு மரத்திற்கு).\n"
                 "3. 💧 வேர்ப்பகுதியில் நீர் தேங்காமல் வடிகால் வசதி செய்யவும்."
             ),
             "fun_fact": "இலை அழுகல் நோய் பெரும்பாலும் காற்று மற்றும் மழைத்துளிகள் மூலம் எளிதில் பரவுகிறது.",
-            "suggested_next_step": "அழுகிய இலைகளை வெட்டி ஹெக்சகோனசோல் தெளிக்கவும்."
+            "suggested_next_step": "அழுகிய பகுதிகளை அகற்றி, குருத்து இலையின் அடியில் மருந்து ஊற்றவும்."
         }
     },
     "STEM": {
         "en": {
             "condition_title": "Stem Bleeding (Ceratocystis paradoxa)",
-            "possibility_score": "High Probability",
+            "possibility_score": "Guide entry",
             "symptoms_analysis": (
                 "• 🩸 Dark reddish-brown exudation oozing from trunk fissures.\n"
                 "• 🪵 Fluid dries pitch-black with internal fibrous decay."
             ),
             "cure_and_medication": (
-                "1. 🪓 Chisel infected bark tissue down to sound wood.\n"
-                "2. 🛡️ Paint wound with hot Coal Tar or 10% Bordeaux Paste.\n"
+                "1. 🪓 Chisel out all infected bark tissue and burn the pieces.\n"
+                "2. 🛡️ Paint the wound with Bordeaux paste. Apply coal tar over it 1-2 days later.\n"
                 "3. 🌱 Soil application of Trichoderma + neem cake at base."
             ),
             "fun_fact": "The bleeding sap contains oxidized tannins that harden into a dark crust on the trunk.",
-            "suggested_next_step": "Chisel diseased bark and seal with Coal Tar."
+            "suggested_next_step": "Chisel diseased bark, apply Bordeaux paste, then coal tar after 1-2 days."
         },
         "ta": {
             "condition_title": "தண்டு இரத்தக்கசிவு (Ceratocystis paradoxa)",
-            "possibility_score": "அதிக சாத்தியக்கூறு",
+            "possibility_score": "கையேடு தகவல்",
             "symptoms_analysis": (
                 "• 🩸 தண்டுப் பிளவுகளிலிருந்து அடர் சிவப்பு-பழுப்பு நிற திரவம் கசியும்.\n"
                 "• 🪵 திரவம் உலர்ந்து கறுப்பாக மாறும்; மரத்தின் உள்பகுதி நார்கள் சிதையும்."
             ),
             "cure_and_medication": (
-                "1. 🪓 பாதிக்கப்பட்ட தண்டுப் பட்டையை நல்ல மரம் வரை செதுக்கவும்.\n"
-                "2. 🛡️ செதுக்கிய இடத்தில் சூடான நிலக்கரி தார் (Coal Tar) பூசவும்.\n"
+                "1. 🪓 பாதிக்கப்பட்ட பட்டைப் பகுதியை முழுவதும் செதுக்கி எடுத்து எரிக்கவும்.\n"
+                "2. 🛡️ செதுக்கிய இடத்தில் போர்டோ பசை பூசவும். 1-2 நாட்களுக்குப் பிறகு அதன் மேல் நிலக்கரி தார் (Coal Tar) பூசவும்.\n"
                 "3. 🌱 வேர்ப்பகுதியில் வேப்பம்பிண்ணாக்கு + ட்ரைக்கோடெர்மா இடவும்."
             ),
             "fun_fact": "தண்டு இரத்தக்கசிவு நோய் மரத்தின் உள்பகுதி நார்களை பலவீனப்படுத்துகிறது.",
-            "suggested_next_step": "பட்டையைச் செதுக்கி சூடான நிலக்கரி தார் பூசவும்."
+            "suggested_next_step": "பட்டையைச் செதுக்கி போர்டோ பசை பூசவும்; 1-2 நாட்களுக்குப் பிறகு நிலக்கரி தார் பூசவும்."
         }
     },
     "GRAY": {
         "en": {
             "condition_title": "Gray Leaf Spot (Pestalotiopsis palmarum)",
-            "possibility_score": "High Probability",
+            "possibility_score": "Guide entry",
             "symptoms_analysis": (
                 "• ⚪ Oval grayish-white spots with dark brown halos on older fronds.\n"
                 "• 🔥 Lesions coalesce, causing premature leaf scorching."
@@ -186,7 +186,7 @@ FALLBACK_DISEASE_DB: Dict[str, Dict[str, Any]] = {
         },
         "ta": {
             "condition_title": "சாம்பல் இலைப் புள்ளி (Pestalotiopsis palmarum)",
-            "possibility_score": "அதிக சாத்தியக்கூறு",
+            "possibility_score": "கையேடு தகவல்",
             "symptoms_analysis": (
                 "• ⚪ முதிர்ந்த இலைகளில் பழுப்பு நிற விளிம்புடன் சாம்பல் புள்ளிகள் தோன்றும்.\n"
                 "• 🔥 புள்ளிகள் ஒன்றுசேர்ந்து இலைகள் விரைவாக காய்ந்து உதிரும்."
@@ -203,7 +203,7 @@ FALLBACK_DISEASE_DB: Dict[str, Dict[str, Any]] = {
     "HEALTHY": {
         "en": {
             "condition_title": "Healthy Coconut Palm (Cocos nucifera)",
-            "possibility_score": "Confirmed Healthy (95%)",
+            "possibility_score": "Guide entry",
             "symptoms_analysis": (
                 "• 🌴 Deep green, vibrant fronds with intact leaf margins.\n"
                 "• ✨ Clean crown symmetry; zero pathogenic necrosis or boring."
@@ -218,7 +218,7 @@ FALLBACK_DISEASE_DB: Dict[str, Dict[str, Any]] = {
         },
         "ta": {
             "condition_title": "ஆரோக்கியமான தென்னை மரம் (Cocos nucifera)",
-            "possibility_score": "உறுதிப்படுத்தப்பட்ட நலம் (95%)",
+            "possibility_score": "கையேடு தகவல்",
             "symptoms_analysis": (
                 "• 🌴 அடர்ந்த பசுமையான இலைகள்; சேதமில்லாத இலை விளிம்புகள்.\n"
                 "• ✨ சீரான இலை மகுடம்; நோய் அல்லது பூச்சி தாக்குதல் இல்லை."
@@ -235,7 +235,7 @@ FALLBACK_DISEASE_DB: Dict[str, Dict[str, Any]] = {
     "UNKNOWN": {
         "en": {
             "condition_title": "Atypical Foliar Presentation",
-            "possibility_score": "Under Evaluation",
+            "possibility_score": "Guide entry",
             "symptoms_analysis": (
                 "• ❓ Atypical discoloration not matching primary 4 palm pathogens.\n"
                 "• 🔬 Requires visual differentiation from pest or nutrient stress."
@@ -250,7 +250,7 @@ FALLBACK_DISEASE_DB: Dict[str, Dict[str, Any]] = {
         },
         "ta": {
             "condition_title": "அறியப்படாத நிலை / விரிவான பரிசோதனை தேவை",
-            "possibility_score": "ஆய்வில் உள்ளது",
+            "possibility_score": "கையேடு தகவல்",
             "symptoms_analysis": (
                 "• ❓ முக்கிய 4 தென்னை நோய்களுடன் பொருந்தாத அசாதாரண இலை நிறமாற்றம்.\n"
                 "• 🔬 பூச்சி அல்லது சத்துக் குறைபாடா என விரிவான கள ஆய்வு தேவை."
@@ -310,6 +310,16 @@ DISEASE_TARGETS: Dict[str, Dict[str, str]] = {
         "pathogen": "Broad scan"
     },
 }
+
+def reference_result(disease_id: str, note_en: str, note_ta: str) -> Dict[str, Any]:
+    """Stored guide entry, labelled so nobody mistakes it for a diagnosis of their photo."""
+    entry = FALLBACK_DISEASE_DB.get(disease_id, FALLBACK_DISEASE_DB["UNKNOWN"])
+    return {
+        "is_reference": True,
+        "en": {**entry["en"], "possibility_score": note_en},
+        "ta": {**entry["ta"], "possibility_score": note_ta},
+    }
+
 
 class CocoGuardApp(ctk.CTk):
     def __init__(self):
@@ -738,14 +748,11 @@ class CocoGuardApp(ctk.CTk):
         api_key = self._get_gemini_api_key()
 
         if not api_key:
-            fallback = FALLBACK_DISEASE_DB.get(disease_id, FALLBACK_DISEASE_DB["UNKNOWN"])
-            result = {
-                "is_target_matched": (disease_id == "HEALTHY"),
-                "en": dict(fallback["en"]),
-                "ta": dict(fallback["ta"])
-            }
-            result["en"]["possibility_score"] = "Reference Benchmark (API Key Standby)"
-            result["ta"]["possibility_score"] = "முன்னிருப்பு தரவு (API Key காத்திருக்கிறது)"
+            result = reference_result(
+                disease_id,
+                "Guide entry only. Your photo was not checked.",
+                "கையேடு தகவல் மட்டும். உங்கள் படம் பரிசோதிக்கப்படவில்லை."
+            )
             self.after(0, lambda: self._on_botanical_analysis_complete(disease_id, result))
             return
 
@@ -836,73 +843,26 @@ class CocoGuardApp(ctk.CTk):
             )
 
             raw_text = response.text or ""
-            parsed = self._extract_bilingual_json(raw_text, disease_id)
+            parsed = self._extract_bilingual_json(raw_text)
             self.after(0, lambda: self._on_botanical_analysis_complete(disease_id, parsed))
         except Exception as err:
-            fallback = FALLBACK_DISEASE_DB.get(disease_id, FALLBACK_DISEASE_DB["UNKNOWN"])
-            err_dict = {
-                "is_target_matched": False,
-                "en": {
-                    "condition_title": f"{target['target_name']} Assessment (Offline Mode)",
-                    "possibility_score": "Local Benchmark",
-                    "symptoms_analysis": fallback['en']['symptoms_analysis'],
-                    "cure_and_medication": fallback['en']['cure_and_medication'],
-                    "fun_fact": fallback['en']['fun_fact'],
-                    "suggested_next_step": f"Notice: {str(err)[:50]}..."
-                },
-                "ta": {
-                    "condition_title": f"{target['target_name']} மதிப்பீடு (உள்ளூர் தரவு)",
-                    "possibility_score": "உள்ளூர் நிலை",
-                    "symptoms_analysis": fallback['ta']['symptoms_analysis'],
-                    "cure_and_medication": fallback['ta']['cure_and_medication'],
-                    "fun_fact": fallback['ta']['fun_fact'],
-                    "suggested_next_step": "இணைப்பு சீரானதும் மீண்டும் முயற்சி செய்யவும்."
-                }
-            }
+            print(f"AI check failed: {type(err).__name__}")
+            err_dict = reference_result(
+                disease_id,
+                "Guide entry only. The AI check failed: check the internet and your key.",
+                "கையேடு தகவல் மட்டும். AI பரிசோதனை தோல்வி: இணையம் மற்றும் Key-ஐ சரிபார்க்கவும்."
+            )
             self.after(0, lambda: self._on_botanical_analysis_complete(disease_id, err_dict))
 
-    def _extract_bilingual_json(self, text: str, disease_id: str) -> Dict[str, Any]:
-        """Safely extracts bilingual JSON payload with guaranteed English and Tamil blocks."""
-        clean = text.replace("```json", "").replace("```", "").strip()
-        start = clean.find("{")
-        end = clean.rfind("}")
-        if start != -1 and end != -1 and end > start:
-            clean = clean[start:end+1]
-
-        fallback = FALLBACK_DISEASE_DB.get(disease_id, FALLBACK_DISEASE_DB["UNKNOWN"])
-
-        try:
-            data = json.loads(clean)
-            is_matched = data.get("is_target_matched", True)
-
-            if "en" not in data or not isinstance(data["en"], dict):
-                en_block = {
-                    "condition_title": data.get("condition_title", fallback["en"]["condition_title"]),
-                    "possibility_score": data.get("possibility_score", "High Probability"),
-                    "symptoms_analysis": data.get("symptoms_analysis", fallback["en"]["symptoms_analysis"]),
-                    "cure_and_medication": data.get("cure_and_medication", fallback["en"]["cure_and_medication"]),
-                    "fun_fact": data.get("fun_fact", fallback["en"]["fun_fact"]),
-                    "suggested_next_step": data.get("suggested_next_step", "")
-                }
-            else:
-                en_block = data["en"]
-
-            if "ta" not in data or not isinstance(data["ta"], dict):
-                ta_block = dict(fallback["ta"])
-            else:
-                ta_block = data["ta"]
-
-            return {
-                "is_target_matched": is_matched,
-                "en": en_block,
-                "ta": ta_block
-            }
-        except Exception:
-            return {
-                "is_target_matched": True,
-                "en": dict(fallback["en"]),
-                "ta": dict(fallback["ta"])
-            }
+    def _extract_bilingual_json(self, text: str) -> Dict[str, Any]:
+        """Reads the AI answer. Raises ValueError unless both languages are present."""
+        start, end = text.find("{"), text.rfind("}")
+        if start == -1 or end <= start:
+            raise ValueError("No JSON in AI answer")
+        data = json.loads(text[start:end + 1])
+        if not (isinstance(data.get("en"), dict) and isinstance(data.get("ta"), dict)):
+            raise ValueError("Incomplete AI answer")
+        return data
 
     def _on_botanical_analysis_complete(self, disease_id: str, result: Dict[str, Any]):
         self.shutter_btn.configure(state="normal")
@@ -953,6 +913,10 @@ class CocoGuardApp(ctk.CTk):
             self.treatment_header.configure(text="💊 CURE & RECOMMENDED MEDICATION")
             self.fun_fact_header.configure(text="💡 BOTANICAL FUN FACT")
             self.fun_fact_badge.configure(text="⚡ GEMINI 3.5 FLASH-LITE")
+
+        if data.get("is_reference"):
+            self.status_badge.configure(text="📖 கையேடு தகவல்" if lang == "ta" else "📖 REFERENCE GUIDE")
+            self.fun_fact_badge.configure(text="📖 ஆஃப்லைன்" if lang == "ta" else "📖 OFFLINE GUIDE")
 
         # Set title with Instrument Serif
         self.condition_heading.configure(text=content.get("condition_title", ""))

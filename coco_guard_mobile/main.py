@@ -36,7 +36,7 @@ FALLBACK_DISEASE_DB: Dict[str, Dict[str, Any]] = {
     "BUD": {
         "en": {
             "condition_title": "Bud Rot (Phytophthora palmivora)",
-            "possibility_score": "High Probability",
+            "possibility_score": "Guide entry",
             "symptoms_analysis": (
                 "• 🥀 Central spear leaf yellows, rots, and droops.\n"
                 "• ⚠️ Heart tissue decays with foul necrotic odor.\n"
@@ -52,7 +52,7 @@ FALLBACK_DISEASE_DB: Dict[str, Dict[str, Any]] = {
         },
         "ta": {
             "condition_title": "மொட்டு அழுகல் (Phytophthora palmivora)",
-            "possibility_score": "அதிக சாத்தியக்கூறு",
+            "possibility_score": "கையேடு தகவல்",
             "symptoms_analysis": (
                 "• 🥀 நடுக்குருத்து இலை மஞ்சள் நிறமாகி அழுகி தொங்கும்.\n"
                 "• ⚠️ மகுடப்பகுதி அழுகி கடுமையான துர்நாற்றம் வீசும்.\n"
@@ -70,71 +70,71 @@ FALLBACK_DISEASE_DB: Dict[str, Dict[str, Any]] = {
     "LEAF": {
         "en": {
             "condition_title": "Leaf Rot (Colletotrichum gloeosporioides)",
-            "possibility_score": "High Probability",
+            "possibility_score": "Guide entry",
             "symptoms_analysis": (
                 "• 🍂 Blackened, water-soaked distal lesions on leaflets.\n"
                 "• 💨 Leaf ends rot, turn brittle, and shred in high winds."
             ),
             "cure_and_medication": (
-                "1. ✂️ Prune & destroy rotten distal leaflets.\n"
-                "2. 🛡️ Spray crown with Hexaconazole (0.1%) or Mancozeb.\n"
+                "1. ✂️ Cut away rotten parts of the spear leaf and the two leaves next to it.\n"
+                "2. 🛡️ Pour Hexaconazole 2 ml or Mancozeb 3 g in 300 ml water at the spindle leaf base (per palm).\n"
                 "3. 💧 Clear plantation basin to prevent standing water."
             ),
             "fun_fact": "Leaf Rot fungi exploit rainy monsoon periods and water-stressed palms.",
-            "suggested_next_step": "Prune infected leaflets and spray Hexaconazole."
+            "suggested_next_step": "Remove rotten parts, then treat the spindle leaf base."
         },
         "ta": {
             "condition_title": "இலை அழுகல் (Colletotrichum gloeosporioides)",
-            "possibility_score": "அதிக சாத்தியக்கூறு",
+            "possibility_score": "கையேடு தகவல்",
             "symptoms_analysis": (
                 "• 🍂 இலை நுனிகளில் கருமை கலந்த நீர் கசிவு போன்ற புள்ளிகள்.\n"
                 "• 💨 இலைகள் அழுகி காற்றில் கிழிந்து உடையும்."
             ),
             "cure_and_medication": (
-                "1. ✂️ அழுகிய இலை நுனிகளை வெட்டி பாதுகாப்பாக எரிக்கவும்.\n"
-                "2. 🛡️ மரத்தின் மகுடத்திற்கு ஹெக்சகோனசோல் (0.1%) தெளிக்கவும்.\n"
+                "1. ✂️ குருத்து இலை மற்றும் அருகிலுள்ள இரண்டு இலைகளின் அழுகிய பகுதிகளை வெட்டி அகற்றவும்.\n"
+                "2. 🛡️ ஹெக்சகோனசோல் 2 மி.லி அல்லது மேன்கோசெப் 3 கிராம், 300 மி.லி தண்ணீரில் கலந்து குருத்து இலையின் அடியில் ஊற்றவும் (ஒரு மரத்திற்கு).\n"
                 "3. 💧 வேர்ப்பகுதியில் நீர் தேங்காமல் வடிகால் வசதி செய்யவும்."
             ),
             "fun_fact": "இலை அழுகல் நோய் பெரும்பாலும் காற்று மற்றும் மழைத்துளிகள் மூலம் எளிதில் பரவுகிறது.",
-            "suggested_next_step": "அழுகிய இலைகளை வெட்டி ஹெக்சகோனசோல் தெளிக்கவும்."
+            "suggested_next_step": "அழுகிய பகுதிகளை அகற்றி, குருத்து இலையின் அடியில் மருந்து ஊற்றவும்."
         }
     },
     "STEM": {
         "en": {
             "condition_title": "Stem Bleeding (Ceratocystis paradoxa)",
-            "possibility_score": "High Probability",
+            "possibility_score": "Guide entry",
             "symptoms_analysis": (
                 "• 🩸 Dark reddish-brown exudation oozing from trunk fissures.\n"
                 "• 🪵 Fluid dries pitch-black with internal fibrous decay."
             ),
             "cure_and_medication": (
-                "1. 🪓 Chisel infected bark tissue down to sound wood.\n"
-                "2. 🛡️ Paint wound with hot Coal Tar or 10% Bordeaux Paste.\n"
+                "1. 🪓 Chisel out all infected bark tissue and burn the pieces.\n"
+                "2. 🛡️ Paint the wound with Bordeaux paste. Apply coal tar over it 1-2 days later.\n"
                 "3. 🌱 Soil application of Trichoderma + neem cake at base."
             ),
             "fun_fact": "The bleeding sap contains oxidized tannins that harden into a dark crust on the trunk.",
-            "suggested_next_step": "Chisel diseased bark and seal with Coal Tar."
+            "suggested_next_step": "Chisel diseased bark, apply Bordeaux paste, then coal tar after 1-2 days."
         },
         "ta": {
             "condition_title": "தண்டு இரத்தக்கசிவு (Ceratocystis paradoxa)",
-            "possibility_score": "அதிக சாத்தியக்கூறு",
+            "possibility_score": "கையேடு தகவல்",
             "symptoms_analysis": (
                 "• 🩸 தண்டுப் பிளவுகளிலிருந்து அடர் சிவப்பு-பழுப்பு நிற திரவம் கசியும்.\n"
                 "• 🪵 திரவம் உலர்ந்து கறுப்பாக மாறும்; மரத்தின் உள்பகுதி நார்கள் சிதையும்."
             ),
             "cure_and_medication": (
-                "1. 🪓 பாதிக்கப்பட்ட தண்டுப் பட்டையை நல்ல மரம் வரை செதுக்கவும்.\n"
-                "2. 🛡️ செதுக்கிய இடத்தில் சூடான நிலக்கரி தார் (Coal Tar) பூசவும்.\n"
+                "1. 🪓 பாதிக்கப்பட்ட பட்டைப் பகுதியை முழுவதும் செதுக்கி எடுத்து எரிக்கவும்.\n"
+                "2. 🛡️ செதுக்கிய இடத்தில் போர்டோ பசை பூசவும். 1-2 நாட்களுக்குப் பிறகு அதன் மேல் நிலக்கரி தார் (Coal Tar) பூசவும்.\n"
                 "3. 🌱 வேர்ப்பகுதியில் வேப்பம்பிண்ணாக்கு + ட்ரைக்கோடெர்மா இடவும்."
             ),
             "fun_fact": "தண்டு இரத்தக்கசிவு நோய் மரத்தின் உள்பகுதி நார்களை பலவீனப்படுத்துகிறது.",
-            "suggested_next_step": "பட்டையைச் செதுக்கி சூடான நிலக்கரி தார் பூசவும்."
+            "suggested_next_step": "பட்டையைச் செதுக்கி போர்டோ பசை பூசவும்; 1-2 நாட்களுக்குப் பிறகு நிலக்கரி தார் பூசவும்."
         }
     },
     "GRAY": {
         "en": {
             "condition_title": "Gray Leaf Spot (Pestalotiopsis palmarum)",
-            "possibility_score": "High Probability",
+            "possibility_score": "Guide entry",
             "symptoms_analysis": (
                 "• ⚪ Oval grayish-white spots with dark brown halos on older fronds.\n"
                 "• 🔥 Lesions coalesce, causing premature leaf scorching."
@@ -149,7 +149,7 @@ FALLBACK_DISEASE_DB: Dict[str, Dict[str, Any]] = {
         },
         "ta": {
             "condition_title": "சாம்பல் இலைப் புள்ளி (Pestalotiopsis palmarum)",
-            "possibility_score": "அதிக சாத்தியக்கூறு",
+            "possibility_score": "கையேடு தகவல்",
             "symptoms_analysis": (
                 "• ⚪ முதிர்ந்த இலைகளில் பழுப்பு நிற விளிம்புடன் சாம்பல் புள்ளிகள் தோன்றும்.\n"
                 "• 🔥 புள்ளிகள் ஒன்றுசேர்ந்து இலைகள் விரைவாக காய்ந்து உதிரும்."
@@ -166,7 +166,7 @@ FALLBACK_DISEASE_DB: Dict[str, Dict[str, Any]] = {
     "HEALTHY": {
         "en": {
             "condition_title": "Healthy Coconut Palm (Cocos nucifera)",
-            "possibility_score": "Confirmed Healthy (95%)",
+            "possibility_score": "Guide entry",
             "symptoms_analysis": (
                 "• 🌴 Deep green, vibrant fronds with intact leaf margins.\n"
                 "• ✨ Clean crown symmetry; zero pathogenic necrosis or boring."
@@ -181,7 +181,7 @@ FALLBACK_DISEASE_DB: Dict[str, Dict[str, Any]] = {
         },
         "ta": {
             "condition_title": "ஆரோக்கியமான தென்னை மரம் (Cocos nucifera)",
-            "possibility_score": "உறுதிப்படுத்தப்பட்ட நலம் (95%)",
+            "possibility_score": "கையேடு தகவல்",
             "symptoms_analysis": (
                 "• 🌴 அடர்ந்த பசுமையான இலைகள்; சேதமில்லாத இலை விளிம்புகள்.\n"
                 "• ✨ சீரான இலை மகுடம்; நோய் அல்லது பூச்சி தாக்குதல் இல்லை."
@@ -198,7 +198,7 @@ FALLBACK_DISEASE_DB: Dict[str, Dict[str, Any]] = {
     "UNKNOWN": {
         "en": {
             "condition_title": "Atypical Foliar Presentation",
-            "possibility_score": "Under Evaluation",
+            "possibility_score": "Guide entry",
             "symptoms_analysis": (
                 "• ❓ Atypical discoloration not matching primary 4 palm pathogens.\n"
                 "• 🔬 Requires visual differentiation from pest or nutrient stress."
@@ -213,7 +213,7 @@ FALLBACK_DISEASE_DB: Dict[str, Dict[str, Any]] = {
         },
         "ta": {
             "condition_title": "வழக்கத்திற்கு மாறான இலை வடிவம்",
-            "possibility_score": "மதிப்பீட்டில் உள்ளது",
+            "possibility_score": "கையேடு தகவல்",
             "symptoms_analysis": (
                 "• ❓ முதன்மை 4 நோய்களோடு பொருந்தாத வித்தியாசமான நிறமாற்றம்.\n"
                 "• 🔬 ஊட்டச்சத்து குறைபாடு அல்லது பூச்சித் தாக்குதல் என வேறுபடுத்த வேண்டும்."
@@ -507,6 +507,12 @@ def main(page: ft.Page):
                 btn.bgcolor = COLOR_BTN_CONVEX
         page.update()
 
+        if get_gemini_api_key() and not state["photo_bytes"]:
+            page.show_dialog(ft.SnackBar(ft.Text(
+                "Choose a palm photo first.\nமுதலில் தென்னை மரத்தின் படத்தைத் தேர்வு செய்யவும்."
+            )))
+            return
+
         # Trigger analysis
         trigger_botanical_analysis(disease_id)
 
@@ -777,9 +783,6 @@ def main(page: ft.Page):
             from google.genai import types
             client = genai.Client(api_key=api_key, http_options=types.HttpOptions(timeout=60000))
             photo = state["photo_bytes"]
-            if not photo:
-                with open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "assets", "sample_leaf.png"), "rb") as f:
-                    photo = prepare_photo(f.read())
             pil_image = Image.open(io.BytesIO(photo))
 
             target = DISEASE_TARGETS[disease_id]
@@ -794,10 +797,24 @@ def main(page: ft.Page):
                 "- Provide identical concise structure for BOTH English ('en') and Tamil ('ta')."
             )
 
+            if disease_id == "UNKNOWN":
+                task = (
+                    "The user has not named a disease. Say what the photo shows, or that you cannot tell. "
+                    "Set is_target_matched to true."
+                )
+            else:
+                name = target["target_name"]
+                task = (
+                    f"The user wants to know whether the photo shows: {name} ({target['pathogen']}).\n"
+                    f"This is only the user's guess. Judge from the photo.\n"
+                    f"IF YES: set is_target_matched to true and give the visible symptoms and treatment.\n"
+                    f"IF NO: set is_target_matched to false, start condition_title with 'Not {name}', "
+                    f"say what it looks like instead or that you cannot tell, and explain why."
+                )
+
             prompt = (
                 f"You are an authoritative Botanical Doctor and Agricultural Plant Pathologist specializing in coconut palms (Cocos nucifera).\n"
-                f"The user has provided an image and specifically asks you to analyze if it has:\n"
-                f"TARGET DISEASE: {target['target_name']} ({target['pathogen']})\n\n"
+                f"{task}\n\n"
                 f"{conciseness_instruction}\n\n"
                 f"Respond STRICTLY in valid JSON format with this exact structure:\n"
                 f"{{\n"
