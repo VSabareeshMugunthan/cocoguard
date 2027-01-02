@@ -145,7 +145,7 @@ FALLBACK_DISEASE_DB: Dict[str, Dict[str, Any]] = {
                 "• 🔥 Lesions coalesce, causing premature leaf scorching."
             ),
             "cure_and_medication": (
-                "1. 💧 Spray foliage with Copper Oxychloride (3g/L).\n"
+                "1. 💧 Spray foliage with Copper Oxychloride (3 g per litre of water).\n"
                 "2. 🌾 Supplement soil potassium with Muriate of Potash (MOP).\n"
                 "3. 🚫 Avoid saline irrigation water."
             ),
@@ -160,7 +160,7 @@ FALLBACK_DISEASE_DB: Dict[str, Dict[str, Any]] = {
                 "• 🔥 புள்ளிகள் ஒன்றுசேர்ந்து இலைகள் விரைவாக காய்ந்து உதிரும்."
             ),
             "cure_and_medication": (
-                "1. 💧 காப்பர் ஆக்சிகுளோரைடு (1L-க்கு 3g) தண்ணீரில் கலந்து தெளிக்கவும்.\n"
+                "1. 💧 காப்பர் ஆக்சிகுளோரைடு (ஒரு லிட்டர் தண்ணீருக்கு 3 கிராம்) கலந்து இலைகளில் தெளிக்கவும்.\n"
                 "2. 🌾 மரத்திற்கு பொட்டாஷ் (MOP) உரமிட்டு எதிர்ப்புத் திறனை கூட்டவும்.\n"
                 "3. 🚫 உவர் நீரால் பாசனம் செய்வதைத் தவிர்க்கவும்."
             ),
@@ -178,7 +178,7 @@ FALLBACK_DISEASE_DB: Dict[str, Dict[str, Any]] = {
             ),
             "cure_and_medication": (
                 "1. ✅ No therapeutic intervention required.\n"
-                "2. 💧 Maintain routine irrigation (~45-50L/palm/week).\n"
+                "2. 💧 Maintain routine irrigation (about 45-50 litres per palm per week).\n"
                 "3. 🌱 Apply biannual balanced NPK + micronutrients (Borax)."
             ),
             "fun_fact": "A healthy coconut palm produces 12–14 new fronds and up to 80 nuts annually.",
@@ -193,7 +193,7 @@ FALLBACK_DISEASE_DB: Dict[str, Dict[str, Any]] = {
             ),
             "cure_and_medication": (
                 "1. ✅ ரசாயன மருந்துகள் எதுவும் தேவையில்லை.\n"
-                "2. 💧 வழக்கமான நீர்ப்பாசனம் (வாரத்திற்கு 45-50L) தொடரவும்.\n"
+                "2. 💧 வழக்கமான நீர்ப்பாசனம் (ஒரு மரத்திற்கு வாரம் சுமார் 45-50 லிட்டர்) தொடரவும்.\n"
                 "3. 🌱 ஆண்டுக்கு இருமுறை சமச்சீர் NPK மற்றும் போராக்ஸ் உரமிடவும்."
             ),
             "fun_fact": "ஆரோக்கியமான தென்னை மரம் ஆண்டுக்கு 12-14 புதிய இலைகளை உருவாக்கி மகுடத்தை பசுமையாக வைக்கும்.",
@@ -791,6 +791,7 @@ def main(page: ft.Page):
             status_badge_text.value = content["heading"]
         symptoms_header.value = content.get("answers_heading", symptoms_header.value)
         treatment_header.value = content.get("steps_heading", treatment_header.value)
+        fun_fact_badge.content.value = content.get("fact_badge", fun_fact_badge.content.value)
         if data.get("is_reference"):
             status_badge_text.value = "📖 கையேடு தகவல்" if lang == "ta" else "📖 REFERENCE GUIDE"
             fun_fact_badge.content.value = "📖 ஆஃப்லைன்" if lang == "ta" else "📖 OFFLINE GUIDE"
@@ -838,7 +839,7 @@ def main(page: ft.Page):
             from google.genai import types
             client = genai.Client(api_key=api_key, http_options=types.HttpOptions(timeout=60000))
             state["current_bilingual_result"] = examine(
-                client, state["photo_bytes"], disease_id, FALLBACK_DISEASE_DB[disease_id])
+                client, state["photo_bytes"], disease_id, FALLBACK_DISEASE_DB)
         except Exception as err:
             print(f"AI check failed: {type(err).__name__}")
             state["current_bilingual_result"] = reference_result(

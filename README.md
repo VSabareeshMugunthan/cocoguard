@@ -29,7 +29,7 @@ It began as a university Community Connect project, shaped by farm visits in the
 
 ## Two ways it answers
 
-- **With a Gemini key:** the photo is sent to Google's Gemini model, which describes the likely condition, symptoms and treatment in both languages at once.
+- **With a Gemini key:** the photo is sent to Google's Gemini model, which names the likely condition and its signs in both languages at once. Treatment comes from the app's own guide, never from the AI.
 - **Without a key or internet:** the app shows its built-in guide entry for the button you pressed. It does **not** examine the photo, and it says so on screen.
 
 > CocoGuard gives guidance, not a laboratory diagnosis. Check with your local agricultural officer or Krishi Vigyan Kendra (KVK) before you apply chemicals.
@@ -66,7 +66,7 @@ The code is under the [Apache License 2.0](LICENSE). The Instrument Serif fonts 
 
 ## Two answers, not one
 
-When AI photo check is on, the app asks the AI about each photo twice. The first time it does not say which disease you chose. The code then compares the two answers. Treatment is shown only when both name the same condition. Otherwise the app shows both answers and suggests asking an expert. This uses two AI calls per check (the Unknown button uses one).
+When AI photo check is on, the app asks the AI about each photo twice. The first time it does not say which disease you chose. The code then compares the two answers. Treatment is shown only when both name the same condition. Otherwise the app shows both answers and suggests asking an expert. The treatment text is always the built-in guide entry, so there is one set of doses to check. This uses two AI calls per check. The Unknown button uses one, so it names what the AI sees but shows no treatment.
 
 The first question carries a short field guide, based on Tamil Nadu Agricultural University's pages, so the AI checks which part of the palm it sees and considers lookalikes. On 80 new dataset photos, the guide raised correct treatments shown with the correct button from 35 to 53. Across both buttons (160 checks), cards about anything but the labelled condition went from 6 to 7. These are dataset photos, not a field trial. Leaf rot is still rarely recognised (2 of 20). The app therefore adds a warning when you choose Leaf Rot, and when it shows treatment for bud rot or gray leaf spot.
 

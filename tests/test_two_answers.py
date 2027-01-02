@@ -1,6 +1,8 @@
 """Checks the two-answer rule without calling a real AI.  Run:  python -m pytest -q"""
+import ast
 import hashlib
 import json
+import re
 import sys
 from pathlib import Path
 from types import SimpleNamespace
@@ -13,6 +15,16 @@ import two_answers as ta  # noqa: E402
 
 PART = {"condition_title": "T", "possibility_score": "95%", "symptoms_analysis": "S",
         "cure_and_medication": "CUT IT", "fun_fact": "F", "suggested_next_step": "N"}
+
+
+def stored_guide(path):
+    """Reads the app's own guide without opening the app."""
+    for node in ast.parse((ROOT / path).read_text(encoding="utf-8")).body:
+        if isinstance(node, ast.AnnAssign) and node.target.id == "FALLBACK_DISEASE_DB":
+            return ast.literal_eval(node.value)
+
+
+GUIDE = stored_guide("coco_guard_mobile/main.py")
 
 
 def look(seen):
@@ -37,14 +49,15 @@ def test_both_apps_use_the_same_rule():
 
 
 def test_treatment_only_when_both_agree():
-    card = ta.combine("LEAF", look("Leaf rot"), check(True))
+    card = ta.combine("LEAF", look("Leaf rot"), check(True), GUIDE)
     assert card["source"] == "agree"
-    assert card["en"]["cure_and_medication"].endswith("CUT IT") and card["ta"]["cure_and_medication"].endswith("CUT IT")
+    for lang in ("en", "ta"):
+        assert card[lang]["cure_and_medication"].endswith(GUIDE["LEAF"][lang]["cure_and_medication"])
 
 
 @pytest.mark.parametrize("seen", ["Cannot tell", "Bud rot", "Rhinoceros beetle damage", "Leaf rot or bud rot", "Not leaf rot"])
 def test_disagreement_shows_both_answers_and_no_treatment(seen):
-    card = ta.combine("LEAF", look(seen), check(True))
+    card = ta.combine("LEAF", look(seen), check(True), GUIDE)
     assert card["source"] == "differ"
     for lang in ("en", "ta"):
         assert "CUT IT" not in card[lang]["cure_and_medication"]
@@ -54,15 +67,15 @@ def test_disagreement_shows_both_answers_and_no_treatment(seen):
 
 
 def test_no_to_the_button():
-    same = ta.combine("LEAF", look("Stem bleeding"), check(False, "Not Leaf Rot: Stem Bleeding"))
-    assert same["source"] == "not_seen" and same["en"]["cure_and_medication"].endswith("CUT IT")
-    other = ta.combine("LEAF", look("Cannot tell"), check(False, "Not Leaf Rot: Stem Bleeding"))
+    same = ta.combine("LEAF", look("Stem bleeding"), check(False, "Not Leaf Rot: Stem Bleeding"), GUIDE)
+    assert same["source"] == "not_seen" and same["en"]["cure_and_medication"].endswith(GUIDE["STEM"]["en"]["cure_and_medication"])
+    other = ta.combine("LEAF", look("Cannot tell"), check(False, "Not Leaf Rot: Stem Bleeding"), GUIDE)
     assert "KVK" in other["en"]["cure_and_medication"]
 
 
 def test_stated_confidence_is_never_shown():
-    for card in (ta.combine("BUD", look("Bud rot"), check(True)), ta.combine("BUD", look("x"), check(True)),
-                 ta.combine("BUD", look("x"), check(False)), ta.single(check(True))):
+    for card in (ta.combine("BUD", look("Bud rot"), check(True), GUIDE), ta.combine("BUD", look("x"), check(True), GUIDE),
+                 ta.combine("BUD", look("x"), check(False), GUIDE), ta.single(check(True))):
         assert "95%" not in json.dumps(card["en"]["possibility_score"] + card["ta"]["possibility_score"])
 
 
@@ -75,7 +88,7 @@ def test_first_look_is_not_told_the_suspicion():
             sent.append(contents[1])
             return SimpleNamespace(text=json.dumps(look("x") if contents[1] == ta.FIRST_LOOK_PROMPT else check(True)))
 
-        ta.examine(SimpleNamespace(models=SimpleNamespace(generate_content=reply)), b"jpeg", disease_id)
+        ta.examine(SimpleNamespace(models=SimpleNamespace(generate_content=reply)), b"jpeg", disease_id, GUIDE)
         assert sorted(sent) == sorted([ta.FIRST_LOOK_PROMPT, ta.check_prompt(disease_id)])
 
 
@@ -91,30 +104,29 @@ def test_first_look_is_the_wording_that_was_measured():
 ])
 def test_half_an_answer_is_rejected(first, second):
     with pytest.raises(Exception):
-        ta.examine(client(first, second), b"jpeg", "BUD")
+        ta.examine(client(first, second), b"jpeg", "BUD", GUIDE)
 
 
 def test_whole_path_and_unknown_button():
-    assert ta.examine(client(look("Bud rot"), check(True)), b"jpeg", "BUD")["source"] == "agree"
-    assert ta.examine(client(AssertionError("not needed"), check(True)), b"jpeg", "UNKNOWN")["source"] == "one"
+    assert ta.examine(client(look("Bud rot"), check(True)), b"jpeg", "BUD", GUIDE)["source"] == "agree"
+    assert ta.examine(client(AssertionError("not needed"), check(True)), b"jpeg", "UNKNOWN", GUIDE)["source"] == "one"
 
 
 @pytest.mark.parametrize("seen", ["Stem bleeding disease", "Stem bleed", "Bleeding disease", "Stem gummosis",
                                   "Trunk sap oozing", "Stem bleeding (Thielaviopsis paradoxa)"])
 def test_other_names_for_stem_bleeding_count_as_the_same(seen):
-    assert ta.combine("STEM", look(seen), check(True))["source"] == "agree"
+    assert ta.combine("STEM", look(seen), check(True), GUIDE)["source"] == "agree"
 
 
 def test_unsure_card_helps_the_farmer_compare():
-    guide = {"en": {"symptoms_analysis": "GUIDE SIGNS"}, "ta": {"symptoms_analysis": "GUIDE SIGNS"}}
-    told = ta.combine("LEAF", look("Rhinoceros beetle damage"), check(True), guide)
+    told = ta.combine("LEAF", look("Rhinoceros beetle damage"), check(True), GUIDE)
     assert told["en"]["condition_title"] == "Leaf Rot, or Rhinoceros beetle damage?"
     assert "Rhinoceros beetle damage" in told["ta"]["symptoms_analysis"]   # English name kept beside the Tamil
-    blank = ta.combine("LEAF", look("Cannot tell"), check(True), guide)
+    blank = ta.combine("LEAF", look("Cannot tell"), check(True), GUIDE)
     assert blank["en"]["condition_title"] == "Leaf Rot? Not confirmed"
     for card in (told, blank):
         for lang in ("en", "ta"):
-            assert "GUIDE SIGNS" in card[lang]["symptoms_analysis"] and card[lang]["fun_fact"] == ""
+            assert GUIDE["LEAF"][lang]["symptoms_analysis"] in card[lang]["symptoms_analysis"] and card[lang]["fun_fact"] == ""
 
 
 @pytest.mark.parametrize("button,seen,yes,title,warning", [
@@ -128,13 +140,45 @@ def test_unsure_card_helps_the_farmer_compare():
     ("BUD", "Cannot tell", True, "Bud Rot", None),       # already sent to an expert
 ])
 def test_leaf_rot_warnings(button, seen, yes, title, warning):
-    card = ta.combine(button, look(seen), check(yes, title))
+    card = ta.combine(button, look(seen), check(yes, title), GUIDE)
     for lang in ("en", "ta"):
         text = card[lang]["cure_and_medication"]
         for key in ("leaf_weak", "leaf_lookalike"):
             assert (ta.TEXT[lang][key] in text) == (key == warning)
 
 
-def test_unknown_button_warns_too():
-    assert ta.TEXT["ta"]["leaf_lookalike"] in ta.single(check(True, "Bud Rot"))["ta"]["cure_and_medication"]
-    assert ta.single(check(True, "Stem Bleeding"))["en"]["cure_and_medication"] == "CUT IT"
+@pytest.mark.parametrize("title,button", [("Bud Rot", "BUD ROT"), ("Stem bleeding", "STEM BLEED"), ("Cannot tell", None)])
+def test_unknown_button_names_but_never_treats(title, button):
+    card = ta.single(check(True, title))
+    for lang in ("en", "ta"):
+        steps = card[lang]["cure_and_medication"]
+        assert "KVK" in steps and (button in steps if button else "4." not in steps)
+    assert ta.TEXT["ta"]["leaf_weak"] in ta.single(check(True, "Leaf Rot"))["ta"]["cure_and_medication"]
+
+
+@pytest.mark.parametrize("button", list(ta.CONDITIONS))
+@pytest.mark.parametrize("seen", ["Bud rot", "Leaf rot", "Stem bleeding", "Gray leaf spot", "Healthy palm", "Cannot tell"])
+@pytest.mark.parametrize("yes", [True, False])
+def test_no_ai_treatment_or_fact_on_any_card(button, seen, yes):
+    """PART holds the AI's treatment ("CUT IT"), fact ("F") and next step ("N")."""
+    for card in (ta.combine(button, look(seen), check(yes, f"Not that: {seen}"), GUIDE), ta.single(check(True, seen))):
+        for lang in ("en", "ta"):
+            assert "CUT IT" not in json.dumps(card[lang])
+            assert card[lang]["fun_fact"] != "F" and "suggested_next_step" not in card[lang]
+
+
+def test_both_apps_give_the_same_doses_in_both_languages():
+    windows = stored_guide("coco_guard/app.py")
+    for disease_id in ta.CONDITIONS:
+        en, tamil = (GUIDE[disease_id][lang]["cure_and_medication"] for lang in ("en", "ta"))
+        assert windows[disease_id]["en"]["cure_and_medication"] == en
+        assert windows[disease_id]["ta"]["cure_and_medication"] == tamil
+        assert re.findall(r"\d+", en) == re.findall(r"\d+", tamil)
+        # A bare "கி" can be read as grams or kilograms, so units are written out.
+        assert not re.search(r"\d\s*கி(?!ராம்|லோ)", tamil)
+
+
+def test_button_names_match_both_apps():
+    for path in ("coco_guard/app.py", "coco_guard_mobile/main.py"):
+        code = (ROOT / path).read_text(encoding="utf-8")
+        assert all(f'"label": "{name}"' in code for name in ta.BUTTONS.values())

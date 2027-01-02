@@ -11,7 +11,7 @@ This file is the same in coco_guard/ and coco_guard_mobile/. Change both togethe
 import json
 import re
 from concurrent.futures import ThreadPoolExecutor
-from typing import Any, Dict, Optional
+from typing import Any, Dict
 
 MODEL = "gemini-3.5-flash-lite"
 
@@ -108,6 +108,9 @@ ANSWER_SHAPE = """Respond STRICTLY in valid JSON format with this exact structur
   }
 }"""
 
+# The words on the buttons, which are in English in both languages.
+BUTTONS = {"BUD": "BUD ROT", "LEAF": "LEAF ROT", "STEM": "STEM BLEED", "GRAY": "GRAY SPOT", "HEALTHY": "HEALTHY"}
+
 TEXT = {
     "en": {
         "agree": "✅ BOTH CHECKS AGREE",
@@ -116,6 +119,9 @@ TEXT = {
         "one": "🩺 ONE CHECK ONLY",
         "answers_heading": "👀 THE TWO ANSWERS",
         "steps_heading": "🧭 WHAT TO DO NOW",
+        "guide_heading": "📖 WHAT THE GUIDE ADVISES",
+        "guide_badge": "📖 FROM THE GUIDE",
+        "check_it": "\n4. 👆 To check this answer, tap the {button} button.",
         "agree_note": "Both AI checks named the same condition. This is advice, not a confirmed diagnosis.",
         "differ_note": "Please ask an expert before you treat this palm.",
         "one_note": "The AI's best guess. There is no second answer to compare it with.",
@@ -148,6 +154,9 @@ TEXT = {
         "one": "🩺 ஒரே ஒரு ஆய்வு",
         "answers_heading": "👀 இரண்டு பதில்கள்",
         "steps_heading": "🧭 இப்போது என்ன செய்வது",
+        "guide_heading": "📖 கையேடு கூறும் வழிமுறை",
+        "guide_badge": "📖 கையேடு",
+        "check_it": "\n4. 👆 இந்தப் பதிலைச் சரிபார்க்க {button} பொத்தானை அழுத்தவும்.",
         "agree_note": "இரண்டு AI ஆய்வுகளும் ஒரே நிலையைக் கூறின. இது ஆலோசனை மட்டுமே; உறுதியான நோயறிதல் அல்ல.",
         "differ_note": "சிகிச்சைக்கு முன் நிபுணரிடம் கேளுங்கள்.",
         "one_note": "இது AI-யின் ஊகம். ஒப்பிட இரண்டாவது பதில் இல்லை.",
@@ -250,8 +259,11 @@ def leaf_rot_warning(chosen: str, treated: str, lang: str) -> str:
 
 
 def combine(disease_id: str, first_look: Dict[str, Any], check: Dict[str, Any],
-            guide: Optional[Dict[str, Any]] = None) -> Dict[str, Any]:
-    """Compares the two answers and builds the card. `guide` is the stored entry for the chosen condition."""
+            guide: Dict[str, Any]) -> Dict[str, Any]:
+    """Compares the two answers and builds the card. `guide` is the app's whole stored guide.
+
+    The AI only identifies. Treatment always comes from the guide, never from the AI.
+    """
     seen_text = first_look["most_likely"].strip()
     seen = condition_named(seen_text)
     unsure = not seen and bool(CANNOT_TELL.search(seen_text))
@@ -272,43 +284,53 @@ def combine(disease_id: str, first_look: Dict[str, Any], check: Dict[str, Any],
             words["alone_unsure"] if unsure else words["alone"].format(seen=seen_here),
             words["signs"].format(signs=first_look["visible_signs_ta" if tamil else "visible_signs"]),
         ]
-        if source == "differ" and guide:
-            lines += ["", words["compare"].format(name=name), guide[lang]["symptoms_analysis"]]
+        if source == "differ":
+            lines += ["", words["compare"].format(name=name), guide[disease_id][lang]["symptoms_analysis"]]
         title = part["condition_title"]
         if source == "differ":
             short = first_look["most_likely_ta"].strip() if tamil else seen_text
             key = "unsure_title" if unsure else "differ_title" if len(short) <= 40 else "differ_title_long"
             title = words[key].format(name=name, seen=short)
         card[lang] = {
-            **part,
             "heading": words[source],
             "condition_title": title,
             "possibility_score": words["agree_note" if same else "differ_note"],
             "symptoms_analysis": part["symptoms_analysis"] if source == "agree" else "\n".join(lines),
             "cure_and_medication": leaf_rot_warning(disease_id, seen if same else "", lang)
-            + (part["cure_and_medication"] if same else words["expert"]),
+            + (guide[seen][lang]["cure_and_medication"] if same else words["expert"]),
+            "steps_heading": words["guide_heading" if same else "steps_heading"],
+            "fun_fact": guide[seen][lang]["fun_fact"] if same else "",
+            "fact_badge": words["guide_badge"],
         }
         if source != "agree":
             card[lang]["answers_heading"] = words["answers_heading"]
-        if not same:
-            card[lang]["steps_heading"] = words["steps_heading"]
-            card[lang]["fun_fact"] = ""   # the AI's fact can slip in treatment advice
     return card
 
 
 def single(check: Dict[str, Any]) -> Dict[str, Any]:
-    """The Unknown button: nothing was suggested, so there is only one answer."""
+    """The Unknown button: nothing was suggested, so there is only one answer, and no treatment.
+
+    If the AI names a condition, its button runs the two checks that treatment needs.
+    """
     named = condition_named(check["en"]["condition_title"])
-    return {
-        "source": "one", "is_target_matched": True,
-        **{lang: {**check[lang], "heading": TEXT[lang]["one"], "possibility_score": TEXT[lang]["one_note"],
-                  "cure_and_medication": leaf_rot_warning("", named, lang) + check[lang]["cure_and_medication"]}
-           for lang in ("en", "ta")},
-    }
+    card: Dict[str, Any] = {"source": "one", "is_target_matched": True}
+    for lang in ("en", "ta"):
+        words, part = TEXT[lang], check[lang]
+        card[lang] = {
+            "heading": words["one"],
+            "condition_title": part["condition_title"],
+            "possibility_score": words["one_note"],
+            "symptoms_analysis": part["symptoms_analysis"],
+            "cure_and_medication": leaf_rot_warning(named, "", lang) + words["expert"]
+            + (words["check_it"].format(button=BUTTONS[named]) if named else ""),
+            "steps_heading": words["steps_heading"],
+            "fun_fact": "",
+        }
+    return card
 
 
 def examine(client: Any, photo_jpeg: bytes, disease_id: str,
-            guide: Optional[Dict[str, Any]] = None) -> Dict[str, Any]:
+            guide: Dict[str, Any]) -> Dict[str, Any]:
     """Asks both questions at the same time. Raises if either answer cannot be used."""
     from google.genai import types
 
