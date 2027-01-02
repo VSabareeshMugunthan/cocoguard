@@ -39,7 +39,7 @@ def test_both_apps_use_the_same_rule():
 def test_treatment_only_when_both_agree():
     card = ta.combine("LEAF", look("Leaf rot"), check(True))
     assert card["source"] == "agree"
-    assert card["en"]["cure_and_medication"] == card["ta"]["cure_and_medication"] == "CUT IT"
+    assert card["en"]["cure_and_medication"].endswith("CUT IT") and card["ta"]["cure_and_medication"].endswith("CUT IT")
 
 
 @pytest.mark.parametrize("seen", ["Cannot tell", "Bud rot", "Rhinoceros beetle damage", "Leaf rot or bud rot", "Not leaf rot"])
@@ -55,7 +55,7 @@ def test_disagreement_shows_both_answers_and_no_treatment(seen):
 
 def test_no_to_the_button():
     same = ta.combine("LEAF", look("Stem bleeding"), check(False, "Not Leaf Rot: Stem Bleeding"))
-    assert same["source"] == "not_seen" and same["en"]["cure_and_medication"] == "CUT IT"
+    assert same["source"] == "not_seen" and same["en"]["cure_and_medication"].endswith("CUT IT")
     other = ta.combine("LEAF", look("Cannot tell"), check(False, "Not Leaf Rot: Stem Bleeding"))
     assert "KVK" in other["en"]["cure_and_medication"]
 
@@ -115,3 +115,26 @@ def test_unsure_card_helps_the_farmer_compare():
     for card in (told, blank):
         for lang in ("en", "ta"):
             assert "GUIDE SIGNS" in card[lang]["symptoms_analysis"] and card[lang]["fun_fact"] == ""
+
+
+@pytest.mark.parametrize("button,seen,yes,title,warning", [
+    ("LEAF", "Leaf rot", True, "Leaf Rot", "leaf_weak"),
+    ("LEAF", "Leaf blight", True, "Leaf Rot", "leaf_weak"),
+    ("LEAF", "Healthy palm", False, "Not Leaf Rot: Healthy", "leaf_weak"),
+    ("BUD", "Bud rot", True, "Bud Rot", "leaf_lookalike"),
+    ("LEAF", "Bud rot", False, "Not Leaf Rot: Bud Rot", "leaf_lookalike"),
+    ("GRAY", "Gray leaf spot", True, "Gray Leaf Spot", "leaf_lookalike"),
+    ("STEM", "Stem bleeding", True, "Stem Bleeding", None),
+    ("BUD", "Cannot tell", True, "Bud Rot", None),       # already sent to an expert
+])
+def test_leaf_rot_warnings(button, seen, yes, title, warning):
+    card = ta.combine(button, look(seen), check(yes, title))
+    for lang in ("en", "ta"):
+        text = card[lang]["cure_and_medication"]
+        for key in ("leaf_weak", "leaf_lookalike"):
+            assert (ta.TEXT[lang][key] in text) == (key == warning)
+
+
+def test_unknown_button_warns_too():
+    assert ta.TEXT["ta"]["leaf_lookalike"] in ta.single(check(True, "Bud Rot"))["ta"]["cure_and_medication"]
+    assert ta.single(check(True, "Stem Bleeding"))["en"]["cure_and_medication"] == "CUT IT"

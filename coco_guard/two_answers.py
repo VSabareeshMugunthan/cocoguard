@@ -127,6 +127,13 @@ TEXT = {
         "alone": "• 👁️ Without knowing your choice, the AI saw: {seen}",
         "alone_unsure": "• 👁️ Without knowing your choice, the AI could not name a condition.",
         "signs": "• 🔍 Signs it reported: {signs}",
+        "leaf_weak": (
+            "⚠️ The AI is weak at leaf rot. Do not rely on this card alone, whether it says yes or no. "
+            "Show the young leaves to your Agricultural Officer."
+        ),
+        "leaf_lookalike": (
+            "⚠️ Leaf rot can be mistaken for this. Ask your Agricultural Officer before you cut or spray."
+        ),
         "compare": "📖 Compare your palm with the guide signs of {name}:",
         "expert": (
             "1. 🛑 Do not cut or spray yet. A wrong treatment can harm the palm.\n"
@@ -152,6 +159,14 @@ TEXT = {
         "alone": "• 👁️ உங்கள் தேர்வை அறியாமல் AI கண்டது: {seen}",
         "alone_unsure": "• 👁️ உங்கள் தேர்வை அறியாமல் AI-யால் எந்த நோயையும் கூற முடியவில்லை.",
         "signs": "• 🔍 AI கூறிய அறிகுறிகள்: {signs}",
+        "leaf_weak": (
+            "⚠️ இலை அழுகலை AI பல நேரங்களில் தவறவிடுகிறது. ஆம் என்றாலும் இல்லை என்றாலும் இந்தப் பதிலை மட்டும் நம்ப வேண்டாம். "
+            "இளம் ஓலைகளை வேளாண்மை அலுவலரிடம் காட்டவும்."
+        ),
+        "leaf_lookalike": (
+            "⚠️ இலை அழுகலை இந்த நோயாகத் தவறாக நினைக்க வாய்ப்புண்டு. வெட்டும் முன் அல்லது மருந்து தெளிக்கும் முன் "
+            "வேளாண்மை அலுவலரிடம் கேளுங்கள்."
+        ),
         "compare": "📖 {name} நோய்க்கான கையேடு அறிகுறிகளுடன் உங்கள் மரத்தை ஒப்பிடவும்:",
         "expert": (
             "1. 🛑 இப்போதே வெட்டவோ மருந்து தெளிக்கவோ வேண்டாம். தவறான சிகிச்சை மரத்தைப் பாதிக்கலாம்.\n"
@@ -227,6 +242,13 @@ def condition_named(text: str) -> str:
     return found[0] if len(found) == 1 else ""
 
 
+def leaf_rot_warning(chosen: str, treated: str, lang: str) -> str:
+    """In test 3 the AI rarely named leaf rot, and every wrong-disease treatment was on a leaf rot photo."""
+    if treated in ("BUD", "GRAY"):
+        return TEXT[lang]["leaf_lookalike"] + "\n\n"
+    return TEXT[lang]["leaf_weak"] + "\n\n" if "LEAF" in (chosen, treated) else ""
+
+
 def combine(disease_id: str, first_look: Dict[str, Any], check: Dict[str, Any],
             guide: Optional[Dict[str, Any]] = None) -> Dict[str, Any]:
     """Compares the two answers and builds the card. `guide` is the stored entry for the chosen condition."""
@@ -263,7 +285,8 @@ def combine(disease_id: str, first_look: Dict[str, Any], check: Dict[str, Any],
             "condition_title": title,
             "possibility_score": words["agree_note" if same else "differ_note"],
             "symptoms_analysis": part["symptoms_analysis"] if source == "agree" else "\n".join(lines),
-            "cure_and_medication": part["cure_and_medication"] if same else words["expert"],
+            "cure_and_medication": leaf_rot_warning(disease_id, seen if same else "", lang)
+            + (part["cure_and_medication"] if same else words["expert"]),
         }
         if source != "agree":
             card[lang]["answers_heading"] = words["answers_heading"]
@@ -275,9 +298,11 @@ def combine(disease_id: str, first_look: Dict[str, Any], check: Dict[str, Any],
 
 def single(check: Dict[str, Any]) -> Dict[str, Any]:
     """The Unknown button: nothing was suggested, so there is only one answer."""
+    named = condition_named(check["en"]["condition_title"])
     return {
         "source": "one", "is_target_matched": True,
-        **{lang: {**check[lang], "heading": TEXT[lang]["one"], "possibility_score": TEXT[lang]["one_note"]}
+        **{lang: {**check[lang], "heading": TEXT[lang]["one"], "possibility_score": TEXT[lang]["one_note"],
+                  "cure_and_medication": leaf_rot_warning("", named, lang) + check[lang]["cure_and_medication"]}
            for lang in ("en", "ta")},
     }
 
