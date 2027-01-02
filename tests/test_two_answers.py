@@ -48,7 +48,8 @@ def test_disagreement_shows_both_answers_and_no_treatment(seen):
     for lang in ("en", "ta"):
         assert "CUT IT" not in card[lang]["cure_and_medication"]
         assert "KVK" in card[lang]["cure_and_medication"]
-    assert seen in card["en"]["symptoms_analysis"] and "Leaf Rot" in card["en"]["symptoms_analysis"]
+    told = "could not name a condition" if seen == "Cannot tell" else seen
+    assert told in card["en"]["symptoms_analysis"] and "Leaf Rot" in card["en"]["symptoms_analysis"]
 
 
 def test_no_to_the_button():
@@ -81,3 +82,21 @@ def test_half_an_answer_is_rejected(first, second):
 def test_whole_path_and_unknown_button():
     assert ta.examine(client(look("Bud rot"), check(True)), b"jpeg", "BUD")["source"] == "agree"
     assert ta.examine(client(AssertionError("not needed"), check(True)), b"jpeg", "UNKNOWN")["source"] == "one"
+
+
+@pytest.mark.parametrize("seen", ["Stem bleeding disease", "Stem bleed", "Bleeding disease", "Stem gummosis",
+                                  "Trunk sap oozing", "Stem bleeding (Thielaviopsis paradoxa)"])
+def test_other_names_for_stem_bleeding_count_as_the_same(seen):
+    assert ta.combine("STEM", look(seen), check(True))["source"] == "agree"
+
+
+def test_unsure_card_helps_the_farmer_compare():
+    guide = {"en": {"symptoms_analysis": "GUIDE SIGNS"}, "ta": {"symptoms_analysis": "GUIDE SIGNS"}}
+    told = ta.combine("LEAF", look("Rhinoceros beetle damage"), check(True), guide)
+    assert told["en"]["condition_title"] == "Leaf Rot, or Rhinoceros beetle damage?"
+    assert "Rhinoceros beetle damage" in told["ta"]["symptoms_analysis"]   # English name kept beside the Tamil
+    blank = ta.combine("LEAF", look("Cannot tell"), check(True), guide)
+    assert blank["en"]["condition_title"] == "Leaf Rot? Not confirmed"
+    for card in (told, blank):
+        for lang in ("en", "ta"):
+            assert "GUIDE SIGNS" in card[lang]["symptoms_analysis"] and card[lang]["fun_fact"] == ""

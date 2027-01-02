@@ -803,6 +803,7 @@ def main(page: ft.Page):
         symptoms_body.value = content.get("symptoms_analysis", "")
         treatment_body.value = content.get("cure_and_medication", "")
         fun_fact_body.value = content.get("fun_fact", "")
+        fun_fact_well.visible = bool(fun_fact_body.value)
 
     def trigger_botanical_analysis(disease_id: str):
         target = DISEASE_TARGETS[disease_id]
@@ -812,6 +813,7 @@ def main(page: ft.Page):
         possibility_label.value = "Evaluating foliar symptoms and cellular necrosis..."
         symptoms_body.value = "🔬 Botanical Doctor is inspecting image tissue..."
         treatment_body.value = "💊 Formulating concise medication protocol in English & Tamil..."
+        fun_fact_well.visible = True
         fun_fact_body.value = "⚡ Querying Gemini 3.5 Flash-Lite..."
         state["is_analyzing"] = True
         page.update()
@@ -835,7 +837,8 @@ def main(page: ft.Page):
             from google import genai
             from google.genai import types
             client = genai.Client(api_key=api_key, http_options=types.HttpOptions(timeout=60000))
-            state["current_bilingual_result"] = examine(client, state["photo_bytes"], disease_id)
+            state["current_bilingual_result"] = examine(
+                client, state["photo_bytes"], disease_id, FALLBACK_DISEASE_DB[disease_id])
         except Exception as err:
             print(f"AI check failed: {type(err).__name__}")
             state["current_bilingual_result"] = reference_result(

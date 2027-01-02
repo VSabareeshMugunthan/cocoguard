@@ -643,6 +643,9 @@ class CocoGuardApp(ctk.CTk):
         )
         self.fun_fact_body.pack(fill="x", padx=12, pady=(0, 12))
 
+        self._text_width = 0
+        self.output_card.bind("<Configure>", self._fit_text)
+
     # --- ACTIONS & BOTANICAL DOCTOR LOGIC ---
 
     def on_shutter_clicked(self):
@@ -739,7 +742,7 @@ class CocoGuardApp(ctk.CTk):
         self.possibility_label.configure(text="Evaluating cellular necrosis, lesions, and foliar symptoms...")
         self.symptoms_body.configure(text="🔬 Botanical Doctor is inspecting image tissue against pathology markers...")
         self.treatment_body.configure(text="💊 Formulating concise medication protocol in English & Tamil...")
-        self.fun_fact_body.configure(text="⚡ Querying Gemini 3.5 Flash-Lite for live pathology & botanical facts...")
+        self._show_fun_fact("⚡ Querying Gemini 3.5 Flash-Lite for live pathology & botanical facts...")
         self.shutter_btn.configure(state="disabled")
         self.lang_btn.configure(state="disabled")
         self.is_analyzing = True
@@ -772,7 +775,7 @@ class CocoGuardApp(ctk.CTk):
             photo.thumbnail((1024, 1024), Image.Resampling.LANCZOS)
             jpeg = io.BytesIO()
             photo.save(jpeg, "JPEG", quality=90)
-            parsed = examine(client, jpeg.getvalue(), disease_id)
+            parsed = examine(client, jpeg.getvalue(), disease_id, FALLBACK_DISEASE_DB[disease_id])
             self.after(0, lambda: self._on_botanical_analysis_complete(disease_id, parsed))
         except Exception as err:
             print(f"AI check failed: {type(err).__name__}")
@@ -854,7 +857,25 @@ class CocoGuardApp(ctk.CTk):
         # Set body paragraphs (ENTIRE OUTPUT TRANSLATED & HIGHLY READABLE)
         self.symptoms_body.configure(text=content.get("symptoms_analysis", ""))
         self.treatment_body.configure(text=content.get("cure_and_medication", ""))
-        self.fun_fact_body.configure(text=content.get("fun_fact", ""))
+        self._show_fun_fact(content.get("fun_fact", ""))
+
+    def _show_fun_fact(self, text: str):
+        """Hides the whole box when there is nothing to show."""
+        self.fun_fact_body.configure(text=text)
+        if text:
+            self.fun_fact_container.pack(fill="x", padx=14, pady=(6, 16))
+        else:
+            self.fun_fact_container.pack_forget()
+
+    def _fit_text(self, event=None):
+        """Lets the card's text use the window's width instead of a fixed narrow column."""
+        width = int(self.output_card.winfo_width() / self._get_window_scaling())
+        if width > 100 and width != self._text_width:
+            self._text_width = width
+            for label in (self.condition_heading, self.possibility_label):
+                label.configure(wraplength=max(300, width - 48))
+            for label in (self.symptoms_body, self.treatment_body, self.fun_fact_body):
+                label.configure(wraplength=max(280, width - 68))
 
     def _get_gemini_api_key(self) -> str:
         key = os.environ.get("GEMINI_API_KEY", "").strip()

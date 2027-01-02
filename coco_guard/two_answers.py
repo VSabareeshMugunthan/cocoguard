@@ -11,7 +11,7 @@ This file is the same in coco_guard/ and coco_guard_mobile/. Change both togethe
 import json
 import re
 from concurrent.futures import ThreadPoolExecutor
-from typing import Any, Dict
+from typing import Any, Dict, Optional
 
 MODEL = "gemini-3.5-flash-lite"
 
@@ -27,9 +27,10 @@ PRIVACY_TA = (
 )
 
 CONDITIONS = {
-    "BUD": ("Bud Rot", "மொட்டு அழுகல்", "Phytophthora palmivora", r"bud\s*rot"),
+    "BUD": ("Bud Rot", "மொட்டு அழுகல்", "Phytophthora palmivora", r"bud\s*rot|phytophthora"),
     "LEAF": ("Leaf Rot", "இலை அழுகல்", "Colletotrichum gloeosporioides", r"leaf\s*rot"),
-    "STEM": ("Stem Bleeding", "தண்டு இரத்தக்கசிவு", "Ceratocystis paradoxa", r"bleeding"),
+    "STEM": ("Stem Bleeding", "தண்டு இரத்தக்கசிவு", "Ceratocystis paradoxa",
+             r"bleed|gummosis|thielaviopsis|ceratocystis|(stem|trunk)\s+(sap\s+)?(ooz|leak|exud|gumm)"),
     "GRAY": ("Gray Leaf Spot", "சாம்பல் இலைப் புள்ளி", "Pestalotiopsis palmarum",
              r"gr[ae]y\s*(leaf|blight)|leaf\s*spot|pestalotiopsis"),
     "HEALTHY": ("Healthy Coconut Palm", "ஆரோக்கியமான தென்னை மரம்", "None", r"\bhealthy\b"),
@@ -49,6 +50,8 @@ FIRST_LOOK_PROMPT = (
     '  "most_likely_ta": "most_likely in simple Tamil"\n'
     "}"
 )
+
+CANNOT_TELL = re.compile(r"cannot|can't|unable|unclear|uncertain|unknown|not (sure|clear|enough)", re.I)
 
 CONCISE = (
     "CRITICAL CONCISENESS & SHRINK RULES:\n"
@@ -92,11 +95,15 @@ TEXT = {
         "agree_note": "Both AI checks named the same condition. This is advice, not a confirmed diagnosis.",
         "differ_note": "Please ask an expert before you treat this palm.",
         "one_note": "The AI's best guess. There is no second answer to compare it with.",
-        "differ_title": "{name}, or something else?",
+        "differ_title": "{name}, or {seen}?",
+        "differ_title_long": "{name}, or something else?",
+        "unsure_title": "{name}? Not confirmed",
         "asked_yes": "• 👆 You chose {name}. Asked about it, the AI said yes.",
         "asked_no": "• 👆 You chose {name}. Asked about it, the AI said no: {title}",
         "alone": "• 👁️ Without knowing your choice, the AI saw: {seen}",
+        "alone_unsure": "• 👁️ Without knowing your choice, the AI could not name a condition.",
         "signs": "• 🔍 Signs it reported: {signs}",
+        "compare": "📖 Compare your palm with the guide signs of {name}:",
         "expert": (
             "1. 🛑 Do not cut or spray yet. A wrong treatment can harm the palm.\n"
             "2. 📸 Take clear, close photos of the crown, leaves and stem.\n"
@@ -113,11 +120,15 @@ TEXT = {
         "agree_note": "இரண்டு AI ஆய்வுகளும் ஒரே நிலையைக் கூறின. இது ஆலோசனை மட்டுமே; உறுதியான நோயறிதல் அல்ல.",
         "differ_note": "சிகிச்சைக்கு முன் நிபுணரிடம் கேளுங்கள்.",
         "one_note": "இது AI-யின் ஊகம். ஒப்பிட இரண்டாவது பதில் இல்லை.",
-        "differ_title": "{name} அல்லது வேறு ஏதாவதா?",
+        "differ_title": "{name} அல்லது {seen}?",
+        "differ_title_long": "{name} அல்லது வேறு ஏதாவதா?",
+        "unsure_title": "{name}? உறுதி செய்யப்படவில்லை",
         "asked_yes": "• 👆 நீங்கள் தேர்ந்தெடுத்தது {name}. அதைப் பற்றிக் கேட்டபோது AI ஆம் என்றது.",
         "asked_no": "• 👆 நீங்கள் தேர்ந்தெடுத்தது {name}. அதைப் பற்றிக் கேட்டபோது AI இல்லை என்றது: {title}",
         "alone": "• 👁️ உங்கள் தேர்வை அறியாமல் AI கண்டது: {seen}",
+        "alone_unsure": "• 👁️ உங்கள் தேர்வை அறியாமல் AI-யால் எந்த நோயையும் கூற முடியவில்லை.",
         "signs": "• 🔍 AI கூறிய அறிகுறிகள்: {signs}",
+        "compare": "📖 {name} நோய்க்கான கையேடு அறிகுறிகளுடன் உங்கள் மரத்தை ஒப்பிடவும்:",
         "expert": (
             "1. 🛑 இப்போதே வெட்டவோ மருந்து தெளிக்கவோ வேண்டாம். தவறான சிகிச்சை மரத்தைப் பாதிக்கலாம்.\n"
             "2. 📸 மகுடம், இலைகள் மற்றும் தண்டைத் தெளிவாக அருகில் படம் எடுக்கவும்.\n"
@@ -192,9 +203,12 @@ def condition_named(text: str) -> str:
     return found[0] if len(found) == 1 else ""
 
 
-def combine(disease_id: str, first_look: Dict[str, Any], check: Dict[str, Any]) -> Dict[str, Any]:
-    """Compares the two answers and builds the card."""
-    seen = condition_named(first_look["most_likely"])
+def combine(disease_id: str, first_look: Dict[str, Any], check: Dict[str, Any],
+            guide: Optional[Dict[str, Any]] = None) -> Dict[str, Any]:
+    """Compares the two answers and builds the card. `guide` is the stored entry for the chosen condition."""
+    seen_text = first_look["most_likely"].strip()
+    seen = condition_named(seen_text)
+    unsure = not seen and bool(CANNOT_TELL.search(seen_text))
     said_yes = check["is_target_matched"]
     answer = disease_id if said_yes else condition_named(check["en"]["condition_title"])
     same = bool(seen) and seen == answer
@@ -203,25 +217,35 @@ def combine(disease_id: str, first_look: Dict[str, Any], check: Dict[str, Any]) 
     card: Dict[str, Any] = {"source": source, "is_target_matched": said_yes}
     for lang in ("en", "ta"):
         words, part = TEXT[lang], check[lang]
-        suffix = "_ta" if lang == "ta" else ""
-        name = CONDITIONS[disease_id][1 if lang == "ta" else 0]
-        both = "\n".join([
+        tamil = lang == "ta"
+        name = CONDITIONS[disease_id][1 if tamil else 0]
+        # The AI's Tamil names can be loose, so the English name stays beside them for the officer.
+        seen_here = f"{first_look['most_likely_ta'].strip()} ({seen_text})" if tamil else seen_text
+        lines = [
             words["asked_yes" if said_yes else "asked_no"].format(name=name, title=part["condition_title"]),
-            words["alone"].format(seen=first_look["most_likely" + suffix]),
-            words["signs"].format(signs=first_look["visible_signs" + suffix]),
-        ])
+            words["alone_unsure"] if unsure else words["alone"].format(seen=seen_here),
+            words["signs"].format(signs=first_look["visible_signs_ta" if tamil else "visible_signs"]),
+        ]
+        if source == "differ" and guide:
+            lines += ["", words["compare"].format(name=name), guide[lang]["symptoms_analysis"]]
+        title = part["condition_title"]
+        if source == "differ":
+            short = first_look["most_likely_ta"].strip() if tamil else seen_text
+            key = "unsure_title" if unsure else "differ_title" if len(short) <= 40 else "differ_title_long"
+            title = words[key].format(name=name, seen=short)
         card[lang] = {
             **part,
             "heading": words[source],
-            "condition_title": words["differ_title"].format(name=name) if source == "differ" else part["condition_title"],
+            "condition_title": title,
             "possibility_score": words["agree_note" if same else "differ_note"],
-            "symptoms_analysis": part["symptoms_analysis"] if source == "agree" else both,
+            "symptoms_analysis": part["symptoms_analysis"] if source == "agree" else "\n".join(lines),
             "cure_and_medication": part["cure_and_medication"] if same else words["expert"],
         }
         if source != "agree":
             card[lang]["answers_heading"] = words["answers_heading"]
         if not same:
             card[lang]["steps_heading"] = words["steps_heading"]
+            card[lang]["fun_fact"] = ""   # the AI's fact can slip in treatment advice
     return card
 
 
@@ -234,7 +258,8 @@ def single(check: Dict[str, Any]) -> Dict[str, Any]:
     }
 
 
-def examine(client: Any, photo_jpeg: bytes, disease_id: str) -> Dict[str, Any]:
+def examine(client: Any, photo_jpeg: bytes, disease_id: str,
+            guide: Optional[Dict[str, Any]] = None) -> Dict[str, Any]:
     """Asks both questions at the same time. Raises if either answer cannot be used."""
     from google.genai import types
 
@@ -248,4 +273,4 @@ def examine(client: Any, photo_jpeg: bytes, disease_id: str) -> Dict[str, Any]:
         return single(read_check(ask(check_prompt(disease_id))))
     with ThreadPoolExecutor(max_workers=2) as pool:
         look, check = pool.submit(ask, FIRST_LOOK_PROMPT), pool.submit(ask, check_prompt(disease_id))
-        return combine(disease_id, read_first_look(look.result()), read_check(check.result()))
+        return combine(disease_id, read_first_look(look.result()), read_check(check.result()), guide)
