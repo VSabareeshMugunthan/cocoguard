@@ -15,6 +15,17 @@ from typing import Any, Dict
 
 MODEL = "gemini-3.5-flash-lite"
 
+PRIVACY_EN = (
+    "🔒 Your photo is sent to Google for the check. With a free key, Google may use the photo and the answer "
+    "to improve its products. Location details are removed first. Do not include people in the photo. "
+    "Coco-Guard itself does not collect or store your photos."
+)
+PRIVACY_TA = (
+    "🔒 உங்கள் படம் ஆய்வுக்காக Google-க்கு அனுப்பப்படும். இலவச Key என்றால், படத்தையும் பதிலையும் Google தன் "
+    "சேவைகளை மேம்படுத்தப் பயன்படுத்தலாம். இருப்பிட விவரங்கள் முதலில் நீக்கப்படும். படத்தில் ஆட்கள் இருக்க வேண்டாம். "
+    "Coco-Guard உங்கள் படங்களைச் சேகரிக்கவோ சேமிக்கவோ செய்யாது."
+)
+
 CONDITIONS = {
     "BUD": ("Bud Rot", "மொட்டு அழுகல்", "Phytophthora palmivora", r"bud\s*rot"),
     "LEAF": ("Leaf Rot", "இலை அழுகல்", "Colletotrichum gloeosporioides", r"leaf\s*rot"),

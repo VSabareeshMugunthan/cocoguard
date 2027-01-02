@@ -12,9 +12,9 @@ import threading
 from typing import Optional, Dict, Any
 from PIL import Image, ImageOps, ImageTk
 import customtkinter as ctk
-from tkinter import filedialog
+from tkinter import filedialog, messagebox
 
-from two_answers import examine
+from two_answers import PRIVACY_EN, PRIVACY_TA, examine
 
 # --- DYNAMIC FONT REGISTRATION (INSTRUMENT SERIF) ---
 FONT_SERIF = "Instrument Serif"
@@ -338,6 +338,7 @@ class CocoGuardApp(ctk.CTk):
         self.selected_image_path: Optional[str] = None
         self.selected_photo_image: Optional[ImageTk.PhotoImage] = None
         self.is_analyzing = False
+        self.privacy_accepted = False
         self.current_lang = "en"  # "en" or "ta"
 
         # Complete bilingual result payload
@@ -726,6 +727,10 @@ class CocoGuardApp(ctk.CTk):
 
     def _trigger_botanical_analysis(self, disease_id: str):
         """Dispatches the tailored Botanical Doctor prompt requesting concise, shrunk-down English & Tamil outputs."""
+        if self._get_gemini_api_key() and not self.privacy_accepted:
+            if not messagebox.askokcancel("AI photo check", f"{PRIVACY_EN}\n\n{PRIVACY_TA}"):
+                return
+            self.privacy_accepted = True
         self._show_output_card()
         target = DISEASE_TARGETS[disease_id]
 

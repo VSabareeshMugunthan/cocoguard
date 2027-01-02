@@ -5,13 +5,17 @@ Adheres strictly to Soft UI Evolution + Neumorphism Blend, #D2C68E warm sand can
 Instrument Serif typography, 100% monochrome UI surfaces, and Gemini 3.5 Flash-Lite.
 """
 
+import asyncio
 import io
 import os
 from typing import Dict, Any
 from PIL import Image, ImageOps
 import flet as ft
+import flet_secure_storage as fss
 
-from two_answers import examine
+from two_answers import PRIVACY_EN, PRIVACY_TA, examine
+
+KEY_NAME = "gemini_api_key"
 
 # --- DESIGN TOKENS (SOFT UI / NEUMORPHISM BLEND) ---
 COLOR_BG = "#D2C68E"                   # Warm Sand Ground Canvas
@@ -240,12 +244,13 @@ DISEASE_TARGETS = {
 }
 
 def saved_key_path() -> str:
-    """App-private file that holds the key the user enters on this device."""
+    """Plain file used by earlier versions. New keys go to encrypted storage instead."""
     folder = os.environ.get("FLET_APP_STORAGE_DATA") or os.path.join(os.path.expanduser("~"), ".coco_guard")
     return os.path.join(folder, "gemini_key.txt")
 
 
-def read_saved_key() -> str:
+def take_old_key() -> str:
+    """Key that an earlier version left in a plain file, if any."""
     try:
         with open(saved_key_path(), "r", encoding="utf-8") as f:
             return f.read().strip()
@@ -253,14 +258,11 @@ def read_saved_key() -> str:
         return ""
 
 
-def write_saved_key(key: str) -> None:
-    path = saved_key_path()
-    if key:
-        os.makedirs(os.path.dirname(path), exist_ok=True)
-        with open(path, "w", encoding="utf-8") as f:
-            f.write(key)
-    elif os.path.exists(path):
-        os.remove(path)
+def delete_old_key_file() -> None:
+    try:
+        os.remove(saved_key_path())
+    except OSError:
+        pass
 
 
 def prepare_photo(data: bytes) -> bytes:
@@ -284,8 +286,8 @@ def reference_result(disease_id: str, note_en: str, note_ta: str) -> Dict[str, A
 
 
 def get_gemini_api_key() -> str:
-    """Retrieves the Gemini API key from environment or local .env file securely."""
-    key = os.environ.get("GEMINI_API_KEY", "").strip() or read_saved_key()
+    """Developer key from the environment or a local .env file."""
+    key = os.environ.get("GEMINI_API_KEY", "").strip()
     if not key:
         base_dir = os.path.dirname(os.path.abspath(__file__))
         candidate_dirs = [base_dir, os.path.dirname(base_dir)]
@@ -327,6 +329,7 @@ def main(page: ft.Page):
     state = {
         "active_disease_id": None,
         "photo_bytes": None,
+        "api_key": "",
         "current_lang": "en",
         "current_bilingual_result": None,
         "is_analyzing": False
@@ -444,32 +447,77 @@ def main(page: ft.Page):
         margin=ft.Margin.only(bottom=14)
     )
 
-    # AI key: each person uses their own, saved only on this device
+    # AI key: each person uses their own, encrypted by the phone and kept only on it
+    key_store = fss.SecureStorage()
     key_field = ft.TextField(label="Gemini API key", password=True, can_reveal_password=True)
 
-    def refresh_key_button():
-        key_btn.content = "🔑 AI photo check: ON" if get_gemini_api_key() else "🔑 Turn on AI photo check"
+    def current_key() -> str:
+        return state["api_key"] or get_gemini_api_key()
 
-    def save_key(_):
-        write_saved_key((key_field.value or "").strip())
-        key_field.value = ""
-        page.pop_dialog()
+    def refresh_key_button():
+        key_btn.content = "🔑 AI photo check: ON" if current_key() else "🔑 Turn on AI photo check"
+
+    async def store_key(key: str) -> bool:
+        """Saves or removes the key. True only if the phone confirms it."""
+        try:
+            if key:
+                await asyncio.wait_for(key_store.set(KEY_NAME, key), 15)
+            else:
+                await asyncio.wait_for(key_store.remove(KEY_NAME), 15)
+            return (await asyncio.wait_for(key_store.get(KEY_NAME), 15) or "") == key
+        except Exception as err:
+            print(f"Secure storage failed: {type(err).__name__}")
+            return False
+
+    async def load_key():
+        old = take_old_key()
+        if old:
+            state["api_key"] = old
+            if await store_key(old):
+                delete_old_key_file()
+        else:
+            try:
+                state["api_key"] = await asyncio.wait_for(key_store.get(KEY_NAME), 15) or ""
+            except Exception as err:
+                print(f"Secure storage failed: {type(err).__name__}")
         refresh_key_button()
         page.update()
+
+    async def save_key(_):
+        key = (key_field.value or "").strip()
+        key_field.value = ""
+        page.pop_dialog()
+        state["api_key"] = key
+        refresh_key_button()
+        page.update()
+        stored = await store_key(key)
+        if stored or not key:
+            delete_old_key_file()
+        if not stored:
+            page.show_dialog(ft.SnackBar(ft.Text(
+                ("The key works now, but this device could not save it safely. Enter it again next time.\n"
+                 "Key இப்போது வேலை செய்யும். ஆனால் பாதுகாப்பாகச் சேமிக்க முடியவில்லை; அடுத்த முறை மீண்டும் உள்ளிடவும்.")
+                if key else
+                ("The saved key could not be removed. Please try again.\n"
+                 "சேமித்த Key-ஐ நீக்க முடியவில்லை. மீண்டும் முயற்சிக்கவும்.")
+            )))
 
     key_dialog = ft.AlertDialog(
         title=ft.Text("AI photo check"),
         content=ft.Column(
             [
                 ft.Text(
-                    "Paste your own free Gemini key from aistudio.google.com. It stays on this device. "
-                    "Your photo is sent to Google for the check. Save an empty box to remove the key.",
+                    "Paste your own Gemini key from aistudio.google.com. It is encrypted and stays on this device. "
+                    "Save an empty box to remove it.",
                     size=13
                 ),
+                ft.Text(PRIVACY_EN, size=13),
+                ft.Text(PRIVACY_TA, size=13),
                 key_field
             ],
             tight=True
         ),
+        scrollable=True,
         actions=[
             ft.TextButton("Cancel", on_click=lambda _: page.pop_dialog()),
             ft.TextButton("Save", on_click=save_key)
@@ -508,7 +556,7 @@ def main(page: ft.Page):
                 btn.bgcolor = COLOR_BTN_CONVEX
         page.update()
 
-        if get_gemini_api_key() and not state["photo_bytes"]:
+        if current_key() and not state["photo_bytes"]:
             page.show_dialog(ft.SnackBar(ft.Text(
                 "Choose a palm photo first.\nமுதலில் தென்னை மரத்தின் படத்தைத் தேர்வு செய்யவும்."
             )))
@@ -771,7 +819,7 @@ def main(page: ft.Page):
         page.run_thread(botanical_doctor_worker, disease_id)
 
     def botanical_doctor_worker(disease_id: str):
-        api_key = get_gemini_api_key()
+        api_key = current_key()
         if not api_key:
             state["current_bilingual_result"] = reference_result(
                 disease_id,
@@ -809,6 +857,7 @@ def main(page: ft.Page):
             )
         )
     )
+    page.run_task(load_key)
 
 
 if __name__ == "__main__":

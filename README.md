@@ -69,3 +69,10 @@ The code is under the [Apache License 2.0](LICENSE). The Instrument Serif fonts 
 When AI photo check is on, the app asks the AI about each photo twice. The first time it does not say which disease you chose. The code then compares the two answers. Treatment is shown only when both name the same condition. Otherwise the app shows both answers and suggests asking an expert. This uses two AI calls per check (the Unknown button uses one).
 
 Test the rule without an AI key: `python -m pytest -q`
+
+## Privacy
+
+- The app has no account, server or database, and it does not save your photos.
+- With AI photo check on, the photo goes to Google's Gemini API. On a free key, Google may use the photo and the answer to improve its products. See the [Gemini API terms](https://ai.google.dev/gemini-api/terms).
+- Location and camera details are removed from the photo before it is sent.
+- On Android the Gemini key is encrypted by the phone. On Windows it sits in your own `.env` file, which is not encrypted.
