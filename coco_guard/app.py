@@ -5,14 +5,16 @@ Instrument Serif typography applied throughout, enhanced output readability,
 and balanced, lively emojis for farmers.
 """
 
+import io
 import os
 import sys
-import json
 import threading
 from typing import Optional, Dict, Any
-from PIL import Image, ImageTk
+from PIL import Image, ImageOps, ImageTk
 import customtkinter as ctk
 from tkinter import filedialog
+
+from two_answers import examine
 
 # --- DYNAMIC FONT REGISTRATION (INSTRUMENT SERIF) ---
 FONT_SERIF = "Instrument Serif"
@@ -758,92 +760,14 @@ class CocoGuardApp(ctk.CTk):
 
         try:
             from google import genai
-
-            client = genai.Client(api_key=api_key)
-            pil_image = Image.open(file_path).convert("RGB")
-            pil_image.thumbnail((1024, 1024), Image.Resampling.LANCZOS)
-
-            target = DISEASE_TARGETS[disease_id]
-
-            conciseness_instruction = (
-                "CRITICAL CONCISENESS & SHRINK RULES:\n"
-                "- Keep outputs ultra-compact, precise, and shrunk down for rapid reading on mobile.\n"
-                "- Include appropriate helpful emojis (e.g. • 🍂, 1. ✂️, 2. 🛡️) to make it engaging and lively.\n"
-                "- symptoms_analysis: Exactly 2 to 3 bullet points (•) describing key visual markers. No introductory filler.\n"
-                "- cure_and_medication: Exactly 2 to 3 numbered steps (1., 2.) with precise chemical names and dosages.\n"
-                "- fun_fact: Exactly 1 punchy, memorable sentence.\n"
-                "- Provide identical concise structure for BOTH English ('en') and Tamil ('ta')."
-            )
-
-            if disease_id == "UNKNOWN":
-                prompt = (
-                    "You are an authoritative Botanical Doctor and Agricultural Plant Pathologist specializing in coconut palms (Cocos nucifera).\n"
-                    "The user has requested an open-ended botanical pathology diagnosis under the UNKNOWN protocol.\n\n"
-                    f"{conciseness_instruction}\n\n"
-                    "Respond STRICTLY in valid JSON format with this exact structure:\n"
-                    "{\n"
-                    '  "is_target_matched": true,\n'
-                    '  "en": {\n'
-                    '    "condition_title": "Concise Diagnosis Headline in English",\n'
-                    '    "possibility_score": "e.g. High Probability (85%)",\n'
-                    '    "symptoms_analysis": "• 🍂 Short bullet 1\\n• 🔍 Short bullet 2",\n'
-                    '    "cure_and_medication": "1. ✂️ Short step 1\\n2. 🛡️ Short step 2",\n'
-                    '    "fun_fact": "1 punchy sentence in English.",\n'
-                    '    "suggested_next_step": "Short advice"\n'
-                    '  },\n'
-                    '  "ta": {\n'
-                    '    "condition_title": "சுருக்கமான தலைப்பு தமிழில்",\n'
-                    '    "possibility_score": "சாத்தியக்கூறு தமிழில்",\n'
-                    '    "symptoms_analysis": "• 🍂 சுருக்கமான குறிப்பு 1\\n• 🔍 சுருக்கமான குறிப்பு 2",\n'
-                    '    "cure_and_medication": "1. ✂️ சுருக்கமான சிகிச்சை 1\\n2. 🛡️ சுருக்கமான சிகிச்சை 2",\n'
-                    '    "fun_fact": "1 சுவாரஸ்யமான வரி தமிழில்.",\n'
-                    '    "suggested_next_step": "வழிகாட்டல் தமிழில்"\n'
-                    '  }\n'
-                    "}"
-                )
-            else:
-                prompt = (
-                    f"You are an authoritative Botanical Doctor and Agricultural Plant Pathologist specializing in coconut palms (Cocos nucifera).\n"
-                    f"The user has provided an image and specifically asks you to analyze if it has:\n"
-                    f"TARGET DISEASE: {target['target_name']} ({target['pathogen']})\n\n"
-                    f"{conciseness_instruction}\n\n"
-                    f"INSTRUCTIONS:\n"
-                    f"1. ANALYZE if the given picture has {target['target_name']} or not.\n"
-                    f"2. IF YES: State possibility (e.g. 'Confirmed (90%)'), 2-3 short bulleted visual symptoms with emojis, and 2-3 numbered medication steps.\n"
-                    f"3. IF NO: State 'Negative: Looks like [Alternative Disease / Healthy / Unknown]', explain in 2 bullets why it diverges, and advise next button.\n"
-                    f"4. Provide full outputs in BOTH English and natural Tamil for farmers.\n\n"
-                    "Respond STRICTLY in valid JSON format with this exact structure:\n"
-                    "{\n"
-                    '  "is_target_matched": true or false,\n'
-                    '  "en": {\n'
-                    '    "condition_title": "Concise Headline in English",\n'
-                    '    "possibility_score": "Short possibility score in English",\n'
-                    '    "symptoms_analysis": "• 🍂 Short bullet 1\\n• 🔍 Short bullet 2",\n'
-                    '    "cure_and_medication": "1. ✂️ Actionable step 1\\n2. 🛡️ Actionable step 2",\n'
-                    '    "fun_fact": "1 punchy sentence in English.",\n'
-                    '    "suggested_next_step": "Short button recommendation in English"\n'
-                    '  },\n'
-                    '  "ta": {\n'
-                    '    "condition_title": "சுருக்கமான தலைப்பு தமிழில்",\n'
-                    '    "possibility_score": "சாத்தியக்கூறு தமிழில்",\n'
-                    '    "symptoms_analysis": "• 🍂 சுருக்கமான குறிப்பு 1\\n• 🔍 சுருக்கமான குறிப்பு 2",\n'
-                    '    "cure_and_medication": "1. ✂️ சுருக்கமான சிகிச்சை 1\\n2. 🛡️ சுருக்கமான சிகிச்சை 2",\n'
-                    '    "fun_fact": "1 சுவாரஸ்யமான வரி தமிழில்.",\n'
-                    '    "suggested_next_step": "அடுத்த கட்ட வழிகாட்டல் தமிழில்"\n'
-                    '  }\n'
-                    "}"
-                )
-
-            response = client.models.generate_content(
-                model="gemini-3.5-flash-lite",
-                contents=[
-                    pil_image,
-                    prompt
-                ]
-            )
-
-            raw_text = response.text or ""
-            parsed = self._extract_bilingual_json(raw_text)
+            from google.genai import types
+            client = genai.Client(api_key=api_key, http_options=types.HttpOptions(timeout=60000))
+            with Image.open(file_path) as img:
+                photo = ImageOps.exif_transpose(img).convert("RGB")
+            photo.thumbnail((1024, 1024), Image.Resampling.LANCZOS)
+            jpeg = io.BytesIO()
+            photo.save(jpeg, "JPEG", quality=90)
+            parsed = examine(client, jpeg.getvalue(), disease_id)
             self.after(0, lambda: self._on_botanical_analysis_complete(disease_id, parsed))
         except Exception as err:
             print(f"AI check failed: {type(err).__name__}")
@@ -853,16 +777,6 @@ class CocoGuardApp(ctk.CTk):
                 "கையேடு தகவல் மட்டும். AI பரிசோதனை தோல்வி: இணையம் மற்றும் Key-ஐ சரிபார்க்கவும்."
             )
             self.after(0, lambda: self._on_botanical_analysis_complete(disease_id, err_dict))
-
-    def _extract_bilingual_json(self, text: str) -> Dict[str, Any]:
-        """Reads the AI answer. Raises ValueError unless both languages are present."""
-        start, end = text.find("{"), text.rfind("}")
-        if start == -1 or end <= start:
-            raise ValueError("No JSON in AI answer")
-        data = json.loads(text[start:end + 1])
-        if not (isinstance(data.get("en"), dict) and isinstance(data.get("ta"), dict)):
-            raise ValueError("Incomplete AI answer")
-        return data
 
     def _on_botanical_analysis_complete(self, disease_id: str, result: Dict[str, Any]):
         self.shutter_btn.configure(state="normal")
@@ -914,6 +828,12 @@ class CocoGuardApp(ctk.CTk):
             self.fun_fact_header.configure(text="💡 BOTANICAL FUN FACT")
             self.fun_fact_badge.configure(text="⚡ GEMINI 3.5 FLASH-LITE")
 
+        if content.get("heading"):
+            self.status_badge.configure(text=content["heading"])
+        if content.get("answers_heading"):
+            self.symptoms_header.configure(text=content["answers_heading"])
+        if content.get("steps_heading"):
+            self.treatment_header.configure(text=content["steps_heading"])
         if data.get("is_reference"):
             self.status_badge.configure(text="📖 கையேடு தகவல்" if lang == "ta" else "📖 REFERENCE GUIDE")
             self.fun_fact_badge.configure(text="📖 ஆஃப்லைன்" if lang == "ta" else "📖 OFFLINE GUIDE")
@@ -921,26 +841,10 @@ class CocoGuardApp(ctk.CTk):
         # Set title with Instrument Serif
         self.condition_heading.configure(text=content.get("condition_title", ""))
 
-        # Set possibility score
+        # Say how far the answer can be trusted
         possibility = content.get("possibility_score", "")
-        next_step = content.get("suggested_next_step", "")
-        if next_step and not is_matched:
-            if lang == "ta":
-                self.possibility_label.configure(
-                    text=f"📊 சாத்தியக்கூறு: {possibility}  •  🧭 வழிகாட்டல்: {next_step}",
-                    text_color=COLOR_TEXT_MUTED
-                )
-            else:
-                self.possibility_label.configure(
-                    text=f"📊 Possibility: {possibility}  •  🧭 Guidance: {next_step}",
-                    text_color=COLOR_TEXT_MUTED
-                )
-        else:
-            prefix = "📊 சாத்தியக்கூறு / நிலை:" if lang == "ta" else "📊 Possibility / Status:"
-            self.possibility_label.configure(
-                text=f"{prefix} {possibility}",
-                text_color=COLOR_TEXT_MUTED
-            )
+        prefix = "📊 நிலை:" if lang == "ta" else "📊 Status:"
+        self.possibility_label.configure(text=f"{prefix} {possibility}", text_color=COLOR_TEXT_MUTED)
 
         # Set body paragraphs (ENTIRE OUTPUT TRANSLATED & HIGHLY READABLE)
         self.symptoms_body.configure(text=content.get("symptoms_analysis", ""))

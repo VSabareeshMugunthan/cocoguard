@@ -7,10 +7,11 @@ Instrument Serif typography, 100% monochrome UI surfaces, and Gemini 3.5 Flash-L
 
 import io
 import os
-import json
 from typing import Dict, Any
 from PIL import Image, ImageOps
 import flet as ft
+
+from two_answers import examine
 
 # --- DESIGN TOKENS (SOFT UI / NEUMORPHISM BLEND) ---
 COLOR_BG = "#D2C68E"                   # Warm Sand Ground Canvas
@@ -738,13 +739,17 @@ def main(page: ft.Page):
             fun_fact_header.value = "💡 BOTANICAL FUN FACT"
             fun_fact_badge.content.value = "⚡ GEMINI 3.5 FLASH-LITE"
 
+        if content.get("heading"):
+            status_badge_text.value = content["heading"]
+        symptoms_header.value = content.get("answers_heading", symptoms_header.value)
+        treatment_header.value = content.get("steps_heading", treatment_header.value)
         if data.get("is_reference"):
             status_badge_text.value = "📖 கையேடு தகவல்" if lang == "ta" else "📖 REFERENCE GUIDE"
             fun_fact_badge.content.value = "📖 ஆஃப்லைன்" if lang == "ta" else "📖 OFFLINE GUIDE"
 
         condition_heading.value = content.get("condition_title", "")
         possibility = content.get("possibility_score", "")
-        prefix = "📊 சாத்தியக்கூறு / நிலை:" if lang == "ta" else "📊 Possibility / Status:"
+        prefix = "📊 நிலை:" if lang == "ta" else "📊 Status:"
         possibility_label.value = f"{prefix} {possibility}"
 
         symptoms_body.value = content.get("symptoms_analysis", "")
@@ -782,76 +787,7 @@ def main(page: ft.Page):
             from google import genai
             from google.genai import types
             client = genai.Client(api_key=api_key, http_options=types.HttpOptions(timeout=60000))
-            photo = state["photo_bytes"]
-            pil_image = Image.open(io.BytesIO(photo))
-
-            target = DISEASE_TARGETS[disease_id]
-
-            conciseness_instruction = (
-                "CRITICAL CONCISENESS & SHRINK RULES:\n"
-                "- Keep outputs ultra-compact, precise, and shrunk down for rapid mobile reading.\n"
-                "- Include appropriate helpful emojis (e.g. • 🍂, 1. ✂️, 2. 🛡️) to make it engaging and lively.\n"
-                "- symptoms_analysis: Exactly 2 to 3 bullet points (•) describing key visual markers.\n"
-                "- cure_and_medication: Exactly 2 to 3 numbered steps (1., 2.) with chemical names and dosages.\n"
-                "- fun_fact: Exactly 1 punchy, memorable sentence.\n"
-                "- Provide identical concise structure for BOTH English ('en') and Tamil ('ta')."
-            )
-
-            if disease_id == "UNKNOWN":
-                task = (
-                    "The user has not named a disease. Say what the photo shows, or that you cannot tell. "
-                    "Set is_target_matched to true."
-                )
-            else:
-                name = target["target_name"]
-                task = (
-                    f"The user wants to know whether the photo shows: {name} ({target['pathogen']}).\n"
-                    f"This is only the user's guess. Judge from the photo.\n"
-                    f"IF YES: set is_target_matched to true and give the visible symptoms and treatment.\n"
-                    f"IF NO: set is_target_matched to false, start condition_title with 'Not {name}', "
-                    f"say what it looks like instead or that you cannot tell, and explain why."
-                )
-
-            prompt = (
-                f"You are an authoritative Botanical Doctor and Agricultural Plant Pathologist specializing in coconut palms (Cocos nucifera).\n"
-                f"{task}\n\n"
-                f"{conciseness_instruction}\n\n"
-                f"Respond STRICTLY in valid JSON format with this exact structure:\n"
-                f"{{\n"
-                f'  "is_target_matched": true or false,\n'
-                f'  "en": {{\n'
-                f'    "condition_title": "Concise Headline in English",\n'
-                f'    "possibility_score": "Short possibility score in English",\n'
-                f'    "symptoms_analysis": "• 🍂 Short bullet 1\\n• 🔍 Short bullet 2",\n'
-                f'    "cure_and_medication": "1. ✂️ Actionable step 1\\n2. 🛡️ Actionable step 2",\n'
-                f'    "fun_fact": "1 punchy sentence in English.",\n'
-                f'    "suggested_next_step": "Short button recommendation in English"\n'
-                f'  }},\n'
-                f'  "ta": {{\n'
-                f'    "condition_title": "சுருக்கமான தலைப்பு தமிழில்",\n'
-                f'    "possibility_score": "சாத்தியக்கூறு தமிழில்",\n'
-                f'    "symptoms_analysis": "• 🍂 சுருக்கமான குறிப்பு 1\\n• 🔍 சுருக்கமான குறிப்பு 2",\n'
-                f'    "cure_and_medication": "1. ✂️ சுருக்கமான சிகிச்சை 1\\n2. 🛡️ சுருக்கமான சிகிச்சை 2",\n'
-                f'    "fun_fact": "1 சுவாரஸ்யமான வரி தமிழில்.",\n'
-                f'    "suggested_next_step": "அடுத்த கட்ட வழிகாட்டல் தமிழில்"\n'
-                f'  }}\n'
-                f"}}"
-            )
-
-            response = client.models.generate_content(
-                model="gemini-3.5-flash-lite",
-                contents=[pil_image, prompt]
-            )
-
-            clean = (response.text or "").replace("```json", "").replace("```", "").strip()
-            s_idx = clean.find("{")
-            e_idx = clean.rfind("}")
-            if s_idx != -1 and e_idx != -1:
-                clean = clean[s_idx:e_idx+1]
-            bilingual_dict = json.loads(clean)
-            if not (isinstance(bilingual_dict.get("en"), dict) and isinstance(bilingual_dict.get("ta"), dict)):
-                raise ValueError("Incomplete AI answer")
-            state["current_bilingual_result"] = bilingual_dict
+            state["current_bilingual_result"] = examine(client, state["photo_bytes"], disease_id)
         except Exception as err:
             print(f"AI check failed: {type(err).__name__}")
             state["current_bilingual_result"] = reference_result(

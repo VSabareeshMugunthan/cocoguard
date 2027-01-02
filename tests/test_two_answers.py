@@ -1,0 +1,83 @@
+"""Checks the two-answer rule without calling a real AI.  Run:  python -m pytest -q"""
+import json
+import sys
+from pathlib import Path
+from types import SimpleNamespace
+
+import pytest
+
+ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT / "coco_guard_mobile"))
+import two_answers as ta  # noqa: E402
+
+PART = {"condition_title": "T", "possibility_score": "95%", "symptoms_analysis": "S",
+        "cure_and_medication": "CUT IT", "fun_fact": "F", "suggested_next_step": "N"}
+
+
+def look(seen):
+    return {"most_likely": seen, "visible_signs": "brown tips", "most_likely_ta": "த", "visible_signs_ta": "அ"}
+
+
+def check(yes, title="Leaf Rot"):
+    return {"is_target_matched": yes, "en": {**PART, "condition_title": title}, "ta": {**PART}}
+
+
+def client(first, second):
+    def reply(model, contents, config):
+        answer = first if contents[1] == ta.FIRST_LOOK_PROMPT else second
+        if isinstance(answer, Exception):
+            raise answer
+        return SimpleNamespace(text=answer if isinstance(answer, str) else json.dumps(answer))
+    return SimpleNamespace(models=SimpleNamespace(generate_content=reply))
+
+
+def test_both_apps_use_the_same_rule():
+    assert (ROOT / "coco_guard/two_answers.py").read_bytes() == (ROOT / "coco_guard_mobile/two_answers.py").read_bytes()
+
+
+def test_treatment_only_when_both_agree():
+    card = ta.combine("LEAF", look("Leaf rot"), check(True))
+    assert card["source"] == "agree"
+    assert card["en"]["cure_and_medication"] == card["ta"]["cure_and_medication"] == "CUT IT"
+
+
+@pytest.mark.parametrize("seen", ["Cannot tell", "Bud rot", "Rhinoceros beetle damage", "Leaf rot or bud rot", "Not leaf rot"])
+def test_disagreement_shows_both_answers_and_no_treatment(seen):
+    card = ta.combine("LEAF", look(seen), check(True))
+    assert card["source"] == "differ"
+    for lang in ("en", "ta"):
+        assert "CUT IT" not in card[lang]["cure_and_medication"]
+        assert "KVK" in card[lang]["cure_and_medication"]
+    assert seen in card["en"]["symptoms_analysis"] and "Leaf Rot" in card["en"]["symptoms_analysis"]
+
+
+def test_no_to_the_button():
+    same = ta.combine("LEAF", look("Stem bleeding"), check(False, "Not Leaf Rot: Stem Bleeding"))
+    assert same["source"] == "not_seen" and same["en"]["cure_and_medication"] == "CUT IT"
+    other = ta.combine("LEAF", look("Cannot tell"), check(False, "Not Leaf Rot: Stem Bleeding"))
+    assert "KVK" in other["en"]["cure_and_medication"]
+
+
+def test_stated_confidence_is_never_shown():
+    for card in (ta.combine("BUD", look("Bud rot"), check(True)), ta.combine("BUD", look("x"), check(True)),
+                 ta.combine("BUD", look("x"), check(False)), ta.single(check(True))):
+        assert "95%" not in json.dumps(card["en"]["possibility_score"] + card["ta"]["possibility_score"])
+
+
+def test_first_look_is_not_told_the_suspicion():
+    assert not any(name.lower() in ta.FIRST_LOOK_PROMPT.lower() for name, *_ in ta.CONDITIONS.values())
+
+
+@pytest.mark.parametrize("first,second", [
+    ("", check(True)), ("sorry", check(True)), ('{"most_likely": "Bud rot"', check(True)), ({"most_likely": "Bud rot"}, check(True)),
+    (look("Bud rot"), ""), (look("Bud rot"), {"is_target_matched": "true", "en": PART, "ta": PART}),
+    (look("Bud rot"), {"is_target_matched": True, "en": PART}), (ConnectionError(), check(True)), (look("Bud rot"), TimeoutError()),
+])
+def test_half_an_answer_is_rejected(first, second):
+    with pytest.raises(Exception):
+        ta.examine(client(first, second), b"jpeg", "BUD")
+
+
+def test_whole_path_and_unknown_button():
+    assert ta.examine(client(look("Bud rot"), check(True)), b"jpeg", "BUD")["source"] == "agree"
+    assert ta.examine(client(AssertionError("not needed"), check(True)), b"jpeg", "UNKNOWN")["source"] == "one"
