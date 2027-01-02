@@ -1,4 +1,5 @@
 """Checks the two-answer rule without calling a real AI.  Run:  python -m pytest -q"""
+import hashlib
 import json
 import sys
 from pathlib import Path
@@ -66,7 +67,21 @@ def test_stated_confidence_is_never_shown():
 
 
 def test_first_look_is_not_told_the_suspicion():
-    assert not any(name.lower() in ta.FIRST_LOOK_PROMPT.lower() for name, *_ in ta.CONDITIONS.values())
+    """Whatever the button, the first look gets the same words, so it cannot know the choice."""
+    for disease_id in ta.CONDITIONS:
+        sent = []
+
+        def reply(model, contents, config):
+            sent.append(contents[1])
+            return SimpleNamespace(text=json.dumps(look("x") if contents[1] == ta.FIRST_LOOK_PROMPT else check(True)))
+
+        ta.examine(SimpleNamespace(models=SimpleNamespace(generate_content=reply)), b"jpeg", disease_id)
+        assert sorted(sent) == sorted([ta.FIRST_LOOK_PROMPT, ta.check_prompt(disease_id)])
+
+
+def test_first_look_is_the_wording_that_was_measured():
+    """Test 3 measured this exact text. If you change it, test again and update this fingerprint."""
+    assert hashlib.sha256(ta.FIRST_LOOK_PROMPT.encode()).hexdigest() == "bd84978ee57270e6f72a8f073026ee21d6e278b36ed8e2ed6ee374d1fc3ac630"
 
 
 @pytest.mark.parametrize("first,second", [

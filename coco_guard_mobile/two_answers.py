@@ -36,10 +36,34 @@ CONDITIONS = {
     "HEALTHY": ("Healthy Coconut Palm", "ஆரோக்கியமான தென்னை மரம்", "None", r"\bhealthy\b"),
 }
 
+# Disease and pest signs follow the TNAU Agritech Portal coconut pages. This exact text was measured on 80 new photos
+# (2 Jan 2027), so changing it means testing again.
+FIELD_GUIDE = (
+    "FIELD GUIDE. First decide which part of the palm is shown, then compare the signs.\n"
+    "Trunk:\n"
+    "- Stem bleeding: dark reddish-brown liquid from cracks in the bark, running down and drying black.\n"
+    "- Tanjore wilt (basal stem rot): similar liquid starting at the very base of the trunk, with soft or "
+    "flaking bark or bracket fungus there.\n"
+    "- Red palm weevil: bored holes with chewed fibre sticking out, sometimes with reddish-brown liquid.\n"
+    "Crown and young leaves:\n"
+    "- Bud rot: spear leaf pale, withered, broken or hanging, with a soft rotting base. It is a disease of "
+    "the crown, so liquid on the trunk is not a sign of it.\n"
+    "- Rhinoceros beetle: clean V-shaped or diamond-shaped cuts in opened leaves, or holes with chewed fibre.\n"
+    "- Leaf rot: brown water-soaked spots that join and rot the spear and young leaves; the rotted ends dry "
+    "and blow away, leaving ragged, fan-like leaves.\n"
+    "Older leaves:\n"
+    "- Gray leaf spot: small yellow spots that turn greyish-white with a darker or yellow border and may join.\n"
+    "- Leaf blight: leaflets dry from the tip down and look burnt, mostly on the lower leaves.\n"
+    "- Yellowing or dry tips alone can be poor nutrition, lack of water or age.\n"
+    "The photo may show none of these, or a healthy palm. Name a condition only if its signs can be seen; "
+    "otherwise say that you cannot tell.\n"
+    "Tamil words to use: bark பட்டை, trunk தண்டு, frond stalk மட்டை, leaf ஓலை, spear leaf குருத்து.\n\n"
+)
 FIRST_LOOK_PROMPT = (
     "You are an agricultural plant pathologist specializing in coconut palms (Cocos nucifera).\n"
     "Look at this photo and report only what you can see in it. Do not give any treatment.\n"
     "If the photo is not enough to name a condition, say that you cannot tell.\n\n"
+    + FIELD_GUIDE +
     "Respond STRICTLY in valid JSON format with this exact structure:\n"
     "{\n"
     '  "part_shown": "which part of the palm is in the photo",\n'
