@@ -5,6 +5,7 @@ description = "Mobile-First Coconut Palm Foliar Pathology Diagnostics"
 authors = [{ name = "Coco-Guard Team" }]
 dependencies = [
     "flet==1.1.0",
+    "flet-secure-storage==1.1.0",
     "google-genai>=2.0.0",
     "pillow>=10.0.0",
 ]
